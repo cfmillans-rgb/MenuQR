@@ -1041,6 +1041,64 @@ a.btn[aria-disabled="true"] { pointer-events: none; }
     word-break: break-word;
 }
 
+.estado-envio__etiqueta {
+    font-size: .78rem;
+    font-weight: 800;
+    letter-spacing: .06em;
+    text-transform: uppercase;
+    color: var(--terracota-texto);
+}
+.estado-envio--abierto .estado-envio__etiqueta { color: var(--texto-suave); }
+
+/* Pasos para enviar el pedido */
+.pasos-envio { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.paso-envio {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    padding: 12px;
+    border-radius: var(--radio-sm);
+    background: var(--blanco);
+    border: 1.5px solid var(--borde);
+    font-size: .95rem;
+}
+.paso-envio__num {
+    flex: none;
+    display: grid;
+    place-items: center;
+    width: 28px; height: 28px;
+    border-radius: 50%;
+    background: var(--crema-3);
+    color: var(--texto);
+    font-weight: 800;
+    font-size: .9rem;
+}
+.paso-envio--actual { border: 2px solid var(--verde); background: var(--verde-claro); }
+.paso-envio--actual .paso-envio__num { background: var(--verde); color: var(--blanco); }
+.paso-envio--hecho { opacity: .6; }
+.paso-envio--hecho .paso-envio__num { background: var(--verde); color: var(--blanco); }
+.paso-envio--final .paso-envio__num { background: var(--dorado-claro); color: var(--dorado-oscuro); }
+
+/* Botón verde destacado con pulso suave para que se note */
+.btn--destacado { min-height: 60px; font-size: 1.1rem; animation: pulso 2s ease-in-out infinite; }
+.btn--destacado[aria-disabled="true"] { animation: none; }
+@keyframes pulso {
+    0%, 100% { box-shadow: 0 0 0 0 rgba(30, 127, 70, .45); }
+    50% { box-shadow: 0 0 0 10px rgba(30, 127, 70, 0); }
+}
+
+.detalle-mensaje summary {
+    min-height: var(--toque);
+    display: flex;
+    align-items: center;
+    font-weight: 700;
+    color: var(--burdeo);
+    cursor: pointer;
+}
+.detalle-mensaje[open] summary { margin-bottom: 8px; }
+
+.ayuda-envio { margin-top: -6px; font-size: .88rem; text-align: center; color: var(--texto-suave); }
+
 .fallback-wa { padding: 12px; border-radius: var(--radio-sm); background: var(--crema-2); font-size: .92rem; }
 
 /* ---------- 11. Diálogo de copia manual ---------- */

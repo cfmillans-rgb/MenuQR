@@ -57,7 +57,7 @@ const CONFIG = {
 
     // Enlace de Google Maps (opcional). Debe empezar con https://
     // Si lo dejas vacío, la página busca automáticamente la DIRECCION.
-    LINK_MAPS: "",
+    LINK_MAPS: "https://maps.app.goo.gl/qKPG9wKYR1xU4hRw6",
 
     // ---------------------------------------------------------------
     // PAGO ONLINE CON TARJETA

@@ -1257,12 +1257,21 @@
     function actualizarEstadoEnvio(abierto) {
         const caja = $('estado-envio');
         caja.classList.toggle('estado-envio--abierto', abierto);
+        // Paso 1 (abrir WhatsApp) -> Paso 2 (tocar Enviar en WhatsApp)
+        $('paso-envio-1').classList.toggle('paso-envio--actual', !abierto);
+        $('paso-envio-1').classList.toggle('paso-envio--hecho', abierto);
+        $('paso-envio-2').classList.toggle('paso-envio--actual', abierto);
+        $('paso-envio-1').querySelector('.paso-envio__num').textContent = abierto ? '✓' : '1';
         if (abierto) {
+            $('estado-envio-etiqueta').textContent = 'Falta tocar Enviar en WhatsApp';
             $('t-envio').textContent = 'Se abrió el enlace para continuar tu pedido';
-            $('estado-envio-texto').textContent = 'Recuerda enviar el mensaje y esperar la confirmación del local. Si no se abrió WhatsApp, copia el mensaje y envíalo manualmente.';
+            $('estado-envio-texto').textContent = 'Recuerda tocar Enviar en WhatsApp y esperar la confirmación del local. Si no se abrió WhatsApp, copia el mensaje y envíalo manualmente.';
+            $('btn-abrir-whatsapp-texto').textContent = 'Volver a abrir WhatsApp';
         } else {
-            $('t-envio').textContent = 'Solicitud preparada';
-            $('estado-envio-texto').textContent = 'Revisa tu pedido y continúa por WhatsApp.';
+            $('estado-envio-etiqueta').textContent = 'Último paso · tu pedido aún no se envía';
+            $('t-envio').textContent = '¡Casi listo! Falta enviar tu pedido';
+            $('estado-envio-texto').textContent = 'Solicitud preparada. Revisa tu pedido y continúa por WhatsApp.';
+            $('btn-abrir-whatsapp-texto').textContent = 'Abrir WhatsApp con mi pedido';
         }
     }
 
