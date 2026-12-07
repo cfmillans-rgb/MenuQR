@@ -207,17 +207,33 @@
         return svg;
     }
 
-    /** Código corto de referencia, por ejemplo "#TP-4821". */
+    /**
+     * Código de referencia: día y mes (hora de Chile) + 3 caracteres al azar.
+     * Ejemplo: "#TP-0612-A7K". No es correlativo: solo identifica la solicitud.
+     * Se omiten letras y números que se confunden (0/O, 1/I/L, 5/S, 8/B, 2/Z).
+     */
     function generarReferencia() {
-        let n;
-        if (window.crypto && window.crypto.getRandomValues) {
-            const arr = new Uint32Array(1);
-            window.crypto.getRandomValues(arr);
-            n = arr[0] % 9000 + 1000;
-        } else {
-            n = Math.floor(Math.random() * 9000) + 1000;
+        const alfabeto = 'ACDEFGHJKMNPQRTUVWXY34679';
+        let dia = '';
+        let mes = '';
+        try {
+            const partes = new Intl.DateTimeFormat('en-GB', { timeZone: 'America/Santiago', day: '2-digit', month: '2-digit' }).formatToParts(new Date());
+            partes.forEach(function (p) {
+                if (p.type === 'day') dia = p.value;
+                if (p.type === 'month') mes = p.value;
+            });
+        } catch (e) { /* sin zonas horarias: se usa la fecha del dispositivo */ }
+        if (!/^\d{2}$/.test(dia) || !/^\d{2}$/.test(mes)) {
+            const hoy = new Date();
+            dia = String(hoy.getDate()).padStart(2, '0');
+            mes = String(hoy.getMonth() + 1).padStart(2, '0');
         }
-        return '#TP-' + n;
+        const azar = new Uint32Array(3);
+        if (window.crypto && window.crypto.getRandomValues) window.crypto.getRandomValues(azar);
+        else for (let i = 0; i < 3; i++) azar[i] = Math.floor(Math.random() * 4294967296);
+        let sufijo = '';
+        for (let i = 0; i < 3; i++) sufijo += alfabeto.charAt(azar[i] % alfabeto.length);
+        return '#TP-' + dia + mes + '-' + sufijo;
     }
 
     /* =================================================================
@@ -463,7 +479,7 @@
         nuevo.retiroHora = /^\d{2}:\d{2}$/.test(datos.retiroHora || '') ? datos.retiroHora : '';
         nuevo.notas = limitarTexto(datos.notas, 300);
         nuevo.pagaCon = String(datos.pagaCon || '').replace(/\D/g, '').slice(0, 9);
-        nuevo.referencia = /^#TP-\d{3,6}$/.test(datos.referencia || '') ? datos.referencia : '';
+        nuevo.referencia = /^#TP-(\d{4}-[A-Z0-9]{3}|\d{3,6})$/.test(datos.referencia || '') ? datos.referencia : '';
         nuevo.pagoOnlineAbierto = datos.pagoOnlineAbierto === true;
         nuevo.whatsappAbierto = datos.whatsappAbierto === true;
         nuevo.paso = [1, 2, 3, 4].indexOf(Number(datos.paso)) !== -1 ? Number(datos.paso) : 1;
