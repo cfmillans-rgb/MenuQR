@@ -68,24 +68,22 @@ const CONFIG = {
     LINK_PAGO_TARJETA: "https://TU-LINK-DE-PAGO-AQUI.cl",
 
     // ---------------------------------------------------------------
-    // DATOS DE TRANSFERENCIA
-    // Datos ficticios para demostración.
-    // NO UTILIZAR PARA TRANSFERENCIAS REALES.
+    // DATOS DE TRANSFERENCIA (reales)
+    // El correo es opcional: si queda vacío ("") no se muestra.
     // ---------------------------------------------------------------
     DATOS_TRANSFERENCIA: {
-        banco: "Banco de Ejemplo (DEMO)",
-        tipoCuenta: "Cuenta Corriente (DEMO)",
-        numeroCuenta: "000000000000",
-        rut: "11.111.111-1",
-        titular: "Titular de Demostración",
-        correo: "demo@ejemplo.cl"
+        banco: "Banco Santander",
+        tipoCuenta: "Cuenta Corriente",
+        numeroCuenta: "78640618",
+        rut: "12.603.856-9",
+        titular: "Alejandra Wolleter Salas",
+        correo: ""
     },
 
     // true  = los datos de arriba son de prueba: la transferencia
     //         queda bloqueada para pedidos reales.
-    // false = los datos son reales y la transferencia se habilita.
-    //         Cámbialo a false SOLO después de poner los datos reales.
-    DATOS_TRANSFERENCIA_ES_DEMO: true,
+    // false = los datos son reales y la transferencia está habilitada.
+    DATOS_TRANSFERENCIA_ES_DEMO: false,
 
     // ---------------------------------------------------------------
     // LÍMITES COMERCIALES (0 = sin límite)
@@ -125,7 +123,7 @@ const CONFIG = {
     // Cuando termines de probar, cambia ACTIVO a false.
     // ---------------------------------------------------------------
     MODO_PRUEBA: {
-        ACTIVO: true,
+        ACTIVO: false,
         // Enlace de pago ficticio (example.com es un dominio reservado
         // para ejemplos: no cobra nada).
         LINK_PAGO_PRUEBA: "https://example.com/pago-de-prueba"
