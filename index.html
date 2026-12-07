@@ -1,0 +1,449 @@
+<!DOCTYPE html>
+<html lang="es-CL">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+
+    <!-- ===== SEO ===== -->
+    <title>Empanadas Tía Paola | Menú Digital</title>
+    <meta name="description" content="Empanadas caseras hechas al momento en Barrancas. Revisa nuestro menú y realiza tu pedido por WhatsApp.">
+    <meta name="theme-color" content="#8F1838">
+
+    <!-- ===== Open Graph (vista previa en WhatsApp, Facebook, Instagram) ===== -->
+    <meta property="og:type" content="website">
+    <meta property="og:locale" content="es_CL">
+    <meta property="og:site_name" content="Empanadas Tía Paola">
+    <meta property="og:title" content="Empanadas Tía Paola | Menú Digital">
+    <meta property="og:description" content="Empanadas caseras hechas al momento en Barrancas. Revisa nuestro menú y realiza tu pedido por WhatsApp.">
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:title" content="Empanadas Tía Paola | Menú Digital">
+    <meta name="twitter:description" content="Empanadas caseras hechas al momento en Barrancas. Revisa nuestro menú y realiza tu pedido por WhatsApp.">
+
+    <!-- =================================================================
+         ESPACIO PARA CONFIGURAR AL PUBLICAR: IMAGEN DE VISTA PREVIA
+         -----------------------------------------------------------------
+         1. Sube una imagen de 1200 x 630 px con la identidad del local
+            a un lugar público con HTTPS (por ejemplo, el mismo repositorio).
+         2. Quita los signos de comentario de las líneas de abajo.
+         3. Reemplaza las direcciones por las URL definitivas.
+         No dejes direcciones inventadas: si no hay imagen, deja esto comentado.
+
+    <meta property="og:url" content="https://URL-DEFINITIVA-DEL-MENU/">
+    <meta property="og:image" content="https://URL-DEFINITIVA-DE-LA-IMAGEN.jpg">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta property="og:image:alt" content="Empanadas Tía Paola · Menú digital">
+    <meta name="twitter:image" content="https://URL-DEFINITIVA-DE-LA-IMAGEN.jpg">
+         ================================================================= -->
+
+    <!-- ===== Favicon propio (dibujado en SVG, sin archivos extra) ===== -->
+    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%238F1838'/%3E%3Cpath d='M8 48A24 26 0 0 1 56 48Z' fill='%23D7A943'/%3E%3Cg fill='%23B9852C'%3E%3Ccircle cx='9.4' cy='39' r='3.4'/%3E%3Ccircle cx='13.6' cy='31.3' r='3.4'/%3E%3Ccircle cx='20' cy='25.5' r='3.4'/%3E%3Ccircle cx='27.8' cy='22.4' r='3.4'/%3E%3Ccircle cx='36.2' cy='22.4' r='3.4'/%3E%3Ccircle cx='44' cy='25.5' r='3.4'/%3E%3Ccircle cx='50.4' cy='31.3' r='3.4'/%3E%3Ccircle cx='54.6' cy='39' r='3.4'/%3E%3C/g%3E%3Crect x='8' y='47' width='48' height='3' rx='1.5' fill='%23FFF8ED'/%3E%3C/svg%3E">
+
+    <!-- ===== Tipografías (Google Fonts) ===== -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Pacifico&family=Oswald:wght@500;600&family=Nunito+Sans:opsz,wght@6..12,400;6..12,600;6..12,700;6..12,800&display=swap" rel="stylesheet">
+
+    <!-- ===== Estilos ===== -->
+    <link rel="stylesheet" href="styles.css">
+
+    <!-- ===== Scripts: primero la configuración, luego la lógica ===== -->
+    <script src="menu.js" defer></script>
+    <script src="app.js" defer></script>
+</head>
+<body>
+    <a class="saltar" href="#catalogo">Saltar al menú</a>
+
+    <!-- Aviso de local cerrado (solo visible si TIENDA_ABIERTA es false) -->
+    <div class="banner-cerrado" id="banner-cerrado" role="status" hidden>
+        <p id="banner-cerrado-texto"></p>
+    </div>
+
+    <!-- ================= ENCABEZADO ================= -->
+    <header class="cabecera">
+        <div class="cabecera__fondo" aria-hidden="true"></div>
+        <div class="cabecera__contenido contenedor">
+            <div class="cabecera__fila">
+                <span class="estado-local" id="estado-local"></span>
+                <button type="button" class="btn-compartir" id="btn-compartir" aria-label="Compartir el menú">
+                    <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><path fill="currentColor" d="M18 16.1c-.8 0-1.5.3-2 .8l-7.1-4.1c.1-.3.1-.5.1-.8s0-.5-.1-.8L16 7.1c.5.5 1.2.8 2 .8 1.7 0 3-1.3 3-3s-1.3-3-3-3-3 1.3-3 3c0 .3 0 .5.1.8L8 9.8C7.5 9.3 6.8 9 6 9c-1.7 0-3 1.3-3 3s1.3 3 3 3c.8 0 1.5-.3 2-.8l7.1 4.2c-.1.2-.1.4-.1.6 0 1.6 1.3 2.9 2.9 2.9s2.9-1.3 2.9-2.9-1.2-2.9-2.8-2.9z"/></svg>
+                    <span>Compartir</span>
+                </button>
+            </div>
+
+            <div class="marca">
+                <svg class="marca__icono" viewBox="0 0 64 64" width="64" height="64" aria-hidden="true" focusable="false">
+                    <path d="M8 48A24 26 0 0 1 56 48Z" fill="#D7A943"/>
+                    <g fill="#B9852C">
+                        <circle cx="9.4" cy="39" r="3.4"/><circle cx="13.6" cy="31.3" r="3.4"/><circle cx="20" cy="25.5" r="3.4"/><circle cx="27.8" cy="22.4" r="3.4"/>
+                        <circle cx="36.2" cy="22.4" r="3.4"/><circle cx="44" cy="25.5" r="3.4"/><circle cx="50.4" cy="31.3" r="3.4"/><circle cx="54.6" cy="39" r="3.4"/>
+                    </g>
+                    <path d="M32 44c-5-3.6-8-6.2-8-9a4 4 0 0 1 8-1.2A4 4 0 0 1 40 35c0 2.8-3 5.4-8 9z" fill="#8F1838"/>
+                </svg>
+                <h1 class="marca__nombre">
+                    <span class="marca__pre">Empanadas</span>
+                    <span class="marca__script">Tía Paola</span>
+                </h1>
+                <p class="marca__lema">Las más ricas de Barrancas · Hechas al momento con cariño</p>
+            </div>
+
+            <ul class="datos-local">
+                <li>
+                    <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" focusable="false"><path fill="currentColor" d="M12 2a7 7 0 0 0-7 7c0 5.2 7 13 7 13s7-7.8 7-13a7 7 0 0 0-7-7zm0 9.5A2.5 2.5 0 1 1 12 6.5a2.5 2.5 0 0 1 0 5z"/></svg>
+                    <span id="dir-header"></span>
+                </li>
+                <li>
+                    <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
+                    <span><span id="horario-texto"></span> <span class="etiqueta-confirmar" id="horario-tag" hidden>Horario por confirmar</span></span>
+                </li>
+            </ul>
+
+            <a class="btn btn--claro btn--compacto" id="btn-como-llegar" target="_blank" rel="noopener noreferrer">
+                <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" focusable="false"><path fill="currentColor" d="M21.7 11.3l-9-9a1 1 0 0 0-1.4 0l-9 9a1 1 0 0 0 0 1.4l9 9a1 1 0 0 0 1.4 0l9-9a1 1 0 0 0 0-1.4zM14 14.5V12h-4v3H8v-4a1 1 0 0 1 1-1h5V7.5l3.5 3.5z"/></svg>
+                Cómo llegar
+            </a>
+        </div>
+    </header>
+
+    <!-- ================= CONTENIDO PRINCIPAL ================= -->
+    <main class="contenedor principal" id="principal">
+
+        <!-- Avisos informativos -->
+        <section class="aviso-cocina" aria-label="Información de preparación">
+            <p class="aviso-cocina__texto">
+                <span class="aviso-cocina__icono" aria-hidden="true">♥</span>
+                Solo la empanada de pino es al horno. Todas las demás son fritas y hechas al momento.
+            </p>
+            <p class="aviso-cocina__nota">Consulta por ingredientes y posibles alérgenos antes de realizar tu pedido.</p>
+        </section>
+
+        <!-- Buscador y filtros -->
+        <section class="controles" aria-label="Buscar y filtrar empanadas">
+            <h2 class="titulo-seccion">Nuestro menú</h2>
+            <div class="buscador">
+                <label for="buscador" class="solo-lector">Buscar empanada</label>
+                <svg class="buscador__icono" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><path fill="currentColor" d="M10 3a7 7 0 0 1 5.6 11.2l4.6 4.6-1.4 1.4-4.6-4.6A7 7 0 1 1 10 3zm0 2a5 5 0 1 0 0 10 5 5 0 0 0 0-10z"/></svg>
+                <input type="search" id="buscador" placeholder="Buscar: pollo, queso, camarón…" autocomplete="off" enterkeyhint="search">
+                <button type="button" class="buscador__limpiar" id="btn-limpiar-busqueda" aria-label="Limpiar búsqueda" hidden>
+                    <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" focusable="false"><path fill="currentColor" d="M18.3 5.7L12 12l6.3 6.3-1.4 1.4L10.6 13.4 4.3 19.7 2.9 18.3 9.2 12 2.9 5.7l1.4-1.4 6.3 6.3 6.3-6.3z"/></svg>
+                </button>
+            </div>
+            <div class="filtros" id="filtros" role="group" aria-label="Filtrar por categoría"></div>
+            <p class="solo-lector" id="resultado-conteo" aria-live="polite"></p>
+        </section>
+
+        <!-- Catálogo (se completa desde app.js usando MENU de menu.js) -->
+        <div id="catalogo" class="catalogo" tabindex="-1"></div>
+
+        <div class="sin-resultados" id="sin-resultados" hidden>
+            <p>No encontramos empanadas con esa búsqueda.</p>
+            <button type="button" class="btn btn--secundario" id="btn-sin-resultados-limpiar">Ver todo el menú</button>
+        </div>
+
+        <!-- Información de retiro -->
+        <section class="info-retiro" aria-labelledby="titulo-retiro">
+            <h2 class="titulo-seccion" id="titulo-retiro">Retiro en el local</h2>
+            <p>Por ahora todos los pedidos son para <strong>retiro presencial</strong>. No hacemos despacho a domicilio.</p>
+            <p class="info-retiro__dir"><strong id="footer-dir"></strong></p>
+            <a class="btn btn--secundario btn--compacto" id="footer-maps" target="_blank" rel="noopener noreferrer">Cómo llegar</a>
+        </section>
+    </main>
+
+    <!-- ================= PIE ================= -->
+    <footer class="pie">
+        <div class="contenedor">
+            <p class="pie__lema">Apoya lo local, apoya lo casero <span aria-hidden="true">♥</span></p>
+            <p>Los pedidos quedan sujetos a confirmación del local por WhatsApp.</p>
+            <p>Tu pedido se guarda solo en este navegador por un tiempo limitado. No usamos seguimiento ni guardamos datos de tarjetas.</p>
+            <button type="button" class="btn-enlace btn-enlace--claro" id="btn-borrar-datos">Borrar mis datos guardados</button>
+        </div>
+    </footer>
+
+    <!-- ================= BARRA INFERIOR DEL CARRITO ================= -->
+    <div class="barra-carrito" id="barra-carrito" hidden>
+        <div class="barra-carrito__contenido contenedor">
+            <div class="barra-carrito__resumen">
+                <span class="barra-carrito__cantidad" id="barra-cantidad"></span>
+                <strong class="barra-carrito__total" id="barra-total"></strong>
+            </div>
+            <button type="button" class="btn btn--principal" id="btn-revisar">Revisar pedido</button>
+        </div>
+    </div>
+
+    <!-- ================= CHECKOUT (drawer en móvil, modal en escritorio) ================= -->
+    <dialog class="checkout" id="checkout" aria-labelledby="checkout-titulo">
+        <div class="checkout__panel">
+            <div class="checkout__cabecera">
+                <span class="checkout__asa" aria-hidden="true"></span>
+                <h2 id="checkout-titulo">Tu pedido</h2>
+                <button type="button" class="btn-icono" id="btn-cerrar-checkout" aria-label="Cerrar y volver al menú">
+                    <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" focusable="false"><path fill="currentColor" d="M18.3 5.7L12 12l6.3 6.3-1.4 1.4L10.6 13.4 4.3 19.7 2.9 18.3 9.2 12 2.9 5.7l1.4-1.4 6.3 6.3 6.3-6.3z"/></svg>
+                </button>
+            </div>
+
+            <div class="checkout__cuerpo" id="checkout-cuerpo">
+
+                <!-- ========== VISTA 1: FORMULARIO ========== -->
+                <form id="form-pedido" novalidate>
+                    <div class="alerta alerta--aviso" id="aviso-recuperado" role="status" hidden></div>
+
+                    <!-- A. Resumen editable -->
+                    <section class="bloque" aria-labelledby="t-resumen">
+                        <div class="bloque__cabecera">
+                            <h3 id="t-resumen"><span class="bloque__num">1</span> Resumen</h3>
+                            <button type="button" class="btn-enlace btn-enlace--peligro" id="btn-vaciar">Vaciar carrito</button>
+                        </div>
+                        <div class="confirmar" id="confirmar-vaciar" role="alertdialog" aria-labelledby="confirmar-vaciar-texto" hidden>
+                            <p id="confirmar-vaciar-texto">¿Quieres quitar todas las empanadas del pedido?</p>
+                            <div class="confirmar__acciones">
+                                <button type="button" class="btn btn--peligro btn--compacto" id="btn-vaciar-si">Sí, vaciar</button>
+                                <button type="button" class="btn btn--secundario btn--compacto" id="btn-vaciar-no">Cancelar</button>
+                            </div>
+                        </div>
+                        <ul class="resumen" id="lista-resumen"></ul>
+                        <div class="carrito-vacio" id="carrito-vacio" hidden>
+                            <p>Tu carrito está vacío.</p>
+                            <button type="button" class="btn btn--secundario btn--compacto" data-cerrar-checkout>Volver al menú</button>
+                        </div>
+                        <div class="alerta alerta--error" id="alerta-limites" role="alert" hidden></div>
+                        <div class="resumen__total">
+                            <span>Total</span>
+                            <strong id="total-checkout">$0</strong>
+                        </div>
+                        <button type="button" class="btn-enlace" data-cerrar-checkout>← Seguir agregando empanadas</button>
+                    </section>
+
+                    <!-- B. Datos del pedido -->
+                    <section class="bloque" aria-labelledby="t-datos">
+                        <h3 id="t-datos"><span class="bloque__num">2</span> Datos de retiro</h3>
+
+                        <div class="campo">
+                            <label for="campo-nombre">Nombre de quien retira <span class="campo__req">(obligatorio)</span></label>
+                            <input type="text" id="campo-nombre" name="nombre" autocomplete="given-name" maxlength="60" required aria-describedby="error-nombre">
+                            <p class="campo__error" id="error-nombre" hidden></p>
+                        </div>
+
+                        <fieldset class="campo" id="grupo-retiro" aria-describedby="error-retiro">
+                            <legend id="legend-retiro">¿Cuándo retiras?</legend>
+                            <div class="opciones-retiro" id="opciones-retiro">
+                                <label class="opcion-chip">
+                                    <input type="radio" name="retiro" value="asap">
+                                    <span>Lo antes posible</span>
+                                </label>
+                                <label class="opcion-chip">
+                                    <input type="radio" name="retiro" value="programado">
+                                    <span>Indicar fecha y hora</span>
+                                </label>
+                            </div>
+                            <p class="alerta alerta--aviso" id="nota-reserva" hidden></p>
+                            <div class="fila-2" id="campos-fecha" hidden>
+                                <div class="campo campo--interno">
+                                    <label for="campo-fecha">Fecha</label>
+                                    <input type="date" id="campo-fecha">
+                                </div>
+                                <div class="campo campo--interno">
+                                    <label for="campo-hora">Hora</label>
+                                    <input type="time" id="campo-hora" step="900">
+                                </div>
+                            </div>
+                            <p class="campo__error" id="error-retiro" hidden></p>
+                        </fieldset>
+
+                        <div class="direccion-retiro">
+                            <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><path fill="currentColor" d="M12 2a7 7 0 0 0-7 7c0 5.2 7 13 7 13s7-7.8 7-13a7 7 0 0 0-7-7zm0 9.5A2.5 2.5 0 1 1 12 6.5a2.5 2.5 0 0 1 0 5z"/></svg>
+                            <div>
+                                <p>Retiro presencial en <strong id="dir-checkout"></strong></p>
+                                <a class="btn-enlace" id="maps-checkout" target="_blank" rel="noopener noreferrer">Cómo llegar</a>
+                            </div>
+                        </div>
+
+                        <p class="nota" id="tiempo-prep"></p>
+
+                        <!-- C. Notas -->
+                        <div class="campo">
+                            <label for="campo-notas">Notas <span class="campo__opcional">(opcional)</span></label>
+                            <div class="sugerencias" aria-label="Sugerencias de notas">
+                                <button type="button" class="sugerencia" data-nota="Sin servilletas">+ Sin servilletas</button>
+                                <button type="button" class="sugerencia" data-nota="Para llevar separado">+ Para llevar separado</button>
+                            </div>
+                            <textarea id="campo-notas" rows="3" maxlength="300" placeholder="Otra indicación especial"></textarea>
+                        </div>
+                    </section>
+
+                    <!-- Medios de pago -->
+                    <section class="bloque" aria-labelledby="t-pago">
+                        <h3 id="t-pago"><span class="bloque__num">3</span> ¿Cómo vas a pagar?</h3>
+
+                        <fieldset class="metodos" aria-describedby="error-pago">
+                            <legend class="solo-lector">Medio de pago</legend>
+                            <label class="metodo" data-metodo="tienda">
+                                <input type="radio" name="pago" value="tienda">
+                                <span class="metodo__texto">
+                                    <span class="metodo__titulo">Pago en tienda</span>
+                                    <span class="metodo__desc">Efectivo o tarjeta al retirar</span>
+                                    <span class="metodo__motivo" id="motivo-tienda"></span>
+                                </span>
+                            </label>
+                            <label class="metodo" data-metodo="transferencia">
+                                <input type="radio" name="pago" value="transferencia">
+                                <span class="metodo__texto">
+                                    <span class="metodo__titulo">Transferencia bancaria</span>
+                                    <span class="metodo__desc">Envías el comprobante por WhatsApp</span>
+                                    <span class="metodo__motivo" id="motivo-transferencia"></span>
+                                </span>
+                            </label>
+                            <label class="metodo" data-metodo="online">
+                                <input type="radio" name="pago" value="online">
+                                <span class="metodo__texto">
+                                    <span class="metodo__titulo">Pagar con tarjeta online</span>
+                                    <span class="metodo__desc">Link de pago seguro</span>
+                                    <span class="metodo__motivo" id="motivo-online"></span>
+                                </span>
+                            </label>
+                        </fieldset>
+                        <p class="campo__error" id="error-pago" hidden></p>
+                        <div class="alerta alerta--aviso" id="aviso-limite-tienda" hidden></div>
+
+                        <!-- OPCIÓN A: Pago en tienda -->
+                        <div class="panel-pago" id="panel-tienda" hidden>
+                            <fieldset class="campo">
+                                <legend>¿Cómo pagarás en el local?</legend>
+                                <div class="opciones-retiro">
+                                    <label class="opcion-chip">
+                                        <input type="radio" name="pagoTienda" value="efectivo">
+                                        <span>Efectivo</span>
+                                    </label>
+                                    <label class="opcion-chip">
+                                        <input type="radio" name="pagoTienda" value="tarjeta">
+                                        <span>Tarjeta en el local</span>
+                                    </label>
+                                </div>
+                                <p class="campo__error" id="error-pago-tienda" hidden></p>
+                            </fieldset>
+                            <div id="panel-efectivo" hidden>
+                                <div class="campo">
+                                    <label for="campo-paga-con">¿Con cuánto pagas? <span class="campo__opcional">(opcional, déjalo vacío si pagas justo)</span></label>
+                                    <div class="input-pesos">
+                                        <span aria-hidden="true">$</span>
+                                        <input type="text" id="campo-paga-con" inputmode="numeric" autocomplete="off" maxlength="9" placeholder="10000" aria-describedby="error-paga-con">
+                                    </div>
+                                    <p class="campo__error" id="error-paga-con" hidden></p>
+                                </div>
+                                <dl class="calculo" id="calculo-vuelto">
+                                    <div><dt>Total</dt><dd id="calc-total"></dd></div>
+                                    <div><dt>Paga con</dt><dd id="calc-paga"></dd></div>
+                                    <div class="calculo__vuelto"><dt>Vuelto estimado</dt><dd id="calc-vuelto"></dd></div>
+                                </dl>
+                            </div>
+                            <p class="nota" id="nota-tarjeta-local" hidden>Pagas con tarjeta al retirar. No necesitas ingresar más datos.</p>
+                        </div>
+
+                        <!-- OPCIÓN B: Transferencia -->
+                        <div class="panel-pago" id="panel-transferencia" hidden>
+                            <div class="tarjeta-banco">
+                                <dl id="datos-transferencia"></dl>
+                                <button type="button" class="btn btn--secundario btn--compacto" id="btn-copiar-datos">Copiar datos</button>
+                            </div>
+                            <p class="nota nota--destacada">Realiza la transferencia y adjunta el comprobante al enviar tu pedido por WhatsApp.</p>
+                        </div>
+
+                        <!-- Datos de transferencia de prueba (solo informativo, nunca seleccionable) -->
+                        <details class="demo-banco" id="demo-transferencia" hidden>
+                            <summary>Ver datos de transferencia (de prueba)</summary>
+                            <p class="demo-banco__aviso" role="note">DATOS DE PRUEBA. NO REALIZAR TRANSFERENCIAS</p>
+                            <div class="tarjeta-banco tarjeta-banco--demo">
+                                <dl id="datos-demo"></dl>
+                            </div>
+                            <p class="nota">Datos de prueba. No realizar transferencias. Esta opción se habilitará cuando el local publique sus datos definitivos.</p>
+                        </details>
+
+                        <!-- OPCIÓN C: Tarjeta online -->
+                        <div class="panel-pago" id="panel-online" hidden>
+                            <ol class="pasos-online">
+                                <li class="paso" id="paso1-online">
+                                    <p class="paso__titulo">Paso 1 · Prepara el pago</p>
+                                    <p class="monto-grande" id="online-total"></p>
+                                    <div class="paso__acciones">
+                                        <button type="button" class="btn btn--secundario" id="btn-copiar-monto">Copiar monto</button>
+                                        <a class="btn btn--principal" id="link-pagar" target="_blank" rel="noopener noreferrer">Ir a pagar con tarjeta</a>
+                                    </div>
+                                    <p class="nota">Pega el monto en la página de pago. Se copia sin puntos ni signo peso.</p>
+                                </li>
+                                <li class="paso paso--aviso" id="paso2-online">
+                                    <p class="paso__titulo">Paso 2 · Vuelve y envía tu comprobante</p>
+                                    <p>Después de pagar, vuelve a esta pestaña y toca el botón verde para enviar tu pedido por WhatsApp junto al comprobante.</p>
+                                    <p class="nota">Esta página no recibe ni verifica pagos. Tendrás que adjuntar tú mismo la foto o captura del comprobante en el chat de WhatsApp.</p>
+                                </li>
+                            </ol>
+                        </div>
+
+                        <p class="nota">Los pagos quedan sujetos a verificación manual por el local.</p>
+                    </section>
+
+                    <div class="alerta alerta--confirmacion">
+                        <p id="texto-confirmacion">Tu pedido está sujeto a confirmación del local. La disponibilidad, el tiempo de preparación y los pagos serán verificados por WhatsApp.</p>
+                    </div>
+
+                    <div class="alerta alerta--error" id="error-general" role="alert" hidden></div>
+
+                    <button type="submit" class="btn btn--whatsapp btn--bloque" id="btn-enviar">
+                        <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" focusable="false"><path fill="currentColor" d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm0 18.2c-1.5 0-3-.4-4.2-1.2l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2zm4.5-6.1c-.2-.1-1.5-.7-1.7-.8-.2-.1-.4-.1-.6.1l-.8 1c-.1.2-.3.2-.5.1a6.7 6.7 0 0 1-3.3-2.9c-.3-.4.2-.4.7-1.4.1-.2 0-.3 0-.4l-.8-1.8c-.2-.5-.4-.4-.6-.4h-.5a1 1 0 0 0-.7.3 2.9 2.9 0 0 0-.9 2.2c0 1.3.9 2.5 1 2.7.1.2 1.8 2.8 4.4 3.9 1.6.7 2.3.8 3.1.6.5-.1 1.5-.6 1.7-1.2.2-.6.2-1.1.2-1.2-.1-.2-.3-.3-.6-.4z"/></svg>
+                        <span id="btn-enviar-texto">Enviar pedido por WhatsApp</span>
+                    </button>
+
+                    <p class="privacidad">
+                        Tus datos se guardan solo en este navegador para que no pierdas tu pedido, y se borran automáticamente después de <span id="horas-expiracion">24</span> horas.
+                        <button type="button" class="btn-enlace" id="btn-borrar-datos-checkout">Borrar mis datos</button>
+                    </p>
+                </form>
+
+                <!-- ========== VISTA 2: SOLICITUD PREPARADA ========== -->
+                <section class="vista-envio" id="vista-envio" aria-labelledby="t-envio" hidden>
+                    <div class="estado-envio" id="estado-envio" role="status">
+                        <h3 id="t-envio" tabindex="-1">Solicitud preparada</h3>
+                        <p id="estado-envio-texto">Revisa tu pedido y continúa por WhatsApp.</p>
+                    </div>
+
+                    <div class="alerta alerta--aviso" id="recordatorio-comprobante" hidden>
+                        <strong>Recuerda adjuntar tu comprobante.</strong>
+                        WhatsApp no permite adjuntarlo automáticamente: cuando se abra el chat, envía el mensaje y luego adjunta manualmente la foto o captura del comprobante.
+                    </div>
+
+                    <p class="nota">Este es el mensaje que se enviará:</p>
+                    <pre class="mensaje-preview" id="mensaje-preview" tabindex="0" aria-label="Mensaje del pedido"></pre>
+
+                    <a class="btn btn--whatsapp btn--bloque" id="btn-abrir-whatsapp" target="_blank" rel="noopener noreferrer">
+                        <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" focusable="false"><path fill="currentColor" d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm0 18.2c-1.5 0-3-.4-4.2-1.2l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2zm4.5-6.1c-.2-.1-1.5-.7-1.7-.8-.2-.1-.4-.1-.6.1l-.8 1c-.1.2-.3.2-.5.1a6.7 6.7 0 0 1-3.3-2.9c-.3-.4.2-.4.7-1.4.1-.2 0-.3 0-.4l-.8-1.8c-.2-.5-.4-.4-.6-.4h-.5a1 1 0 0 0-.7.3 2.9 2.9 0 0 0-.9 2.2c0 1.3.9 2.5 1 2.7.1.2 1.8 2.8 4.4 3.9 1.6.7 2.3.8 3.1.6.5-.1 1.5-.6 1.7-1.2.2-.6.2-1.1.2-1.2-.1-.2-.3-.3-.6-.4z"/></svg>
+                        Abrir WhatsApp con mi pedido
+                    </a>
+                    <button type="button" class="btn btn--secundario btn--bloque" id="btn-copiar-mensaje">Copiar mensaje completo</button>
+
+                    <div class="fallback-wa">
+                        <p><strong>¿No se abrió WhatsApp?</strong> Copia el mensaje y envíalo manualmente al <strong id="numero-visible"></strong>.</p>
+                    </div>
+
+                    <p class="nota">Tu pedido solo queda confirmado cuando Tía Paola te responda por WhatsApp. El código <strong id="codigo-envio"></strong> sirve para identificar tu solicitud, pero no reserva productos.</p>
+
+                    <button type="button" class="btn-enlace" id="btn-volver-editar">← Volver a editar el pedido</button>
+                </section>
+            </div>
+        </div>
+    </dialog>
+
+    <!-- ================= COPIA MANUAL (si el portapapeles falla) ================= -->
+    <dialog class="dialogo-copia" id="dialogo-copia" aria-labelledby="copia-titulo">
+        <h2 id="copia-titulo">Copia este texto</h2>
+        <p class="nota">Tu navegador no permitió copiar automáticamente. Mantén presionado el texto, elige «Seleccionar todo» y luego «Copiar».</p>
+        <textarea id="copia-texto" rows="8" readonly></textarea>
+        <button type="button" class="btn btn--principal btn--bloque" id="btn-copia-cerrar">Listo</button>
+    </dialog>
+
+    <!-- Avisos breves -->
+    <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+    <div class="solo-lector" id="anunciador" aria-live="polite"></div>
+
+    <noscript>
+        <p class="noscript">Para hacer tu pedido necesitas activar JavaScript. También puedes escribirnos por WhatsApp al +56 9 8367 8078.</p>
+    </noscript>
+</body>
+</html>
