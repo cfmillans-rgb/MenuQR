@@ -13,10 +13,13 @@
     4. Estado del pedido y persistencia (localStorage)
     5. Carrito (sumar, restar, límites, totales)
     6. Interfaz general (encabezado, filtros, catálogo, barra)
-    7. Checkout (resumen, retiro, notas, pagos)
-    8. Validación, mensaje y envío por WhatsApp
-    9. Portapapeles, compartir, avisos
-   10. Eventos e inicio
+    7. Checkout en 4 pasos: abrir, cerrar y avanzar
+       1 Pedido · 2 Datos · 3 Pago · 4 Revisar y enviar
+    8. Pasos 1, 2 y 3
+    9. Paso 4, mensaje y envío por WhatsApp
+   10. Validación por paso
+   11. Portapapeles, compartir y avisos
+   12. Eventos e inicio
 
    Nota de seguridad: todo el código y la configuración de una web
    estática son públicos y pueden modificarse desde el navegador.
@@ -54,6 +57,10 @@
     const DIAS_SEMANA = ['domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado'];
     const BLOQUEO_WHATSAPP_MS = 4000;
 
+    // Medios de pago: efectivo y tarjeta en el local son el «pago en tienda»
+    const METODOS_PAGO = ['efectivo', 'tarjeta_local', 'transferencia', 'online'];
+    const NOMBRES_ETAPA = { 1: 'Tu pedido', 2: 'Tus datos', 3: 'Cómo quieres pagar', 4: 'Revisar y enviar' };
+
     /* =================================================================
        2. UTILIDADES
        ================================================================= */
@@ -88,7 +95,7 @@
             .trim();
     }
 
-    /** Fecha local de hoy en formato AAAA-MM-DD (para inputs de fecha). */
+    /** Fecha local en formato AAAA-MM-DD (para inputs de fecha). */
     function fechaISO(fecha) {
         const a = fecha.getFullYear();
         const m = String(fecha.getMonth() + 1).padStart(2, '0');
@@ -239,7 +246,7 @@
     function estadoInicial() {
         const ahora = Date.now();
         return {
-            version: 1,
+            version: 2,
             carrito: {},
             nombre: '',
             retiroTipo: '',
@@ -247,11 +254,11 @@
             retiroHora: '',
             notas: '',
             pago: '',
-            pagoTienda: '',
             pagaCon: '',
             referencia: '',
             pagoOnlineAbierto: false,
             whatsappAbierto: false,
+            paso: 1,
             creado: ahora,
             actualizado: ahora
         };
@@ -304,7 +311,7 @@
 
     /**
      * Recupera el pedido guardado.
-     * Devuelve { recuperado, expirado, quitados: [nombres] }.
+     * Devuelve { recuperado, expirado, quitados: [nombres], ajustados: [nombres] }.
      */
     function cargar() {
         const resultado = { recuperado: false, expirado: false, quitados: [], ajustados: [] };
@@ -336,12 +343,18 @@
         nuevo.retiroFecha = /^\d{4}-\d{2}-\d{2}$/.test(datos.retiroFecha || '') ? datos.retiroFecha : '';
         nuevo.retiroHora = /^\d{2}:\d{2}$/.test(datos.retiroHora || '') ? datos.retiroHora : '';
         nuevo.notas = limitarTexto(datos.notas, 300);
-        nuevo.pago = ['tienda', 'transferencia', 'online'].indexOf(datos.pago) !== -1 ? datos.pago : '';
-        nuevo.pagoTienda = ['efectivo', 'tarjeta'].indexOf(datos.pagoTienda) !== -1 ? datos.pagoTienda : '';
         nuevo.pagaCon = String(datos.pagaCon || '').replace(/\D/g, '').slice(0, 9);
         nuevo.referencia = /^#TP-\d{3,6}$/.test(datos.referencia || '') ? datos.referencia : '';
         nuevo.pagoOnlineAbierto = datos.pagoOnlineAbierto === true;
         nuevo.whatsappAbierto = datos.whatsappAbierto === true;
+        nuevo.paso = [1, 2, 3, 4].indexOf(Number(datos.paso)) !== -1 ? Number(datos.paso) : 1;
+
+        // Medio de pago (incluye la conversión desde la versión anterior)
+        if (METODOS_PAGO.indexOf(datos.pago) !== -1) {
+            nuevo.pago = datos.pago;
+        } else if (datos.pago === 'tienda') {
+            nuevo.pago = datos.pagoTienda === 'efectivo' ? 'efectivo' : (datos.pagoTienda === 'tarjeta' ? 'tarjeta_local' : '');
+        }
 
         // Revalidación del carrito contra el MENU actual
         const maxProducto = enteroPositivo(CONFIG.MAX_CANTIDAD_PRODUCTO);
@@ -365,7 +378,8 @@
         estado = nuevo;
         resultado.recuperado = Object.keys(estado.carrito).length > 0;
         if (resultado.quitados.length || resultado.ajustados.length) {
-            estado.referencia = '';
+            reiniciarSolicitud();
+            estado.paso = 1;
             guardar();
         }
         return resultado;
@@ -413,29 +427,30 @@
         return errores;
     }
 
-    /** Suma o resta unidades respetando disponibilidad y límites. */
+    /** Suma o resta unidades respetando disponibilidad y límites. Devuelve true si cambió. */
     function cambiarCantidad(id, delta) {
         const producto = productosPorId.get(String(id));
-        if (!producto) return;
+        if (!producto) return false;
 
         if (delta > 0) {
             if (!producto.disponible) {
                 mostrarToast(producto.nombre + ' está agotada por ahora.');
-                return;
+                return false;
             }
             const maxProducto = enteroPositivo(CONFIG.MAX_CANTIDAD_PRODUCTO);
             const maxPedido = enteroPositivo(CONFIG.MAX_CANTIDAD_PEDIDO);
             if (maxProducto && cantidadDe(producto.id) + delta > maxProducto) {
                 mostrarToast('Puedes pedir hasta ' + maxProducto + ' unidades de ' + producto.nombre + '.');
-                return;
+                return false;
             }
             if (maxPedido && totalUnidades() + delta > maxPedido) {
                 mostrarToast('El máximo por pedido es de ' + maxPedido + ' empanadas.');
-                return;
+                return false;
             }
         }
 
         const nueva = Math.max(0, cantidadDe(producto.id) + delta);
+        if (nueva === cantidadDe(producto.id)) return false;
         if (nueva === 0) delete estado.carrito[producto.id];
         else estado.carrito[producto.id] = nueva;
 
@@ -443,6 +458,7 @@
         guardar();
         actualizarTodo();
         anunciar(producto.nombre + ': ' + nueva + (nueva === 1 ? ' unidad' : ' unidades') + ' en tu pedido. Total ' + formatearCLP(totalPesos()) + '.');
+        return true;
     }
 
     /** Quita un producto completo del carrito. */
@@ -458,6 +474,7 @@
     /** Vacía el carrito (mantiene nombre y preferencias). */
     function vaciarCarrito() {
         estado.carrito = {};
+        estado.paso = 1;
         reiniciarSolicitud();
         guardar();
         actualizarTodo();
@@ -476,9 +493,9 @@
 
     let filtroActivo = 'todas';
     let textoBusqueda = '';
-    const tarjetas = new Map(); // id -> { li, valor, menos, mas }
+    const tarjetas = new Map(); // id -> { li, valor, menos, mas, lector }
 
-    /** Completa encabezado, banner, dirección y textos según CONFIG. */
+    /** Completa encabezado, banners, dirección y textos según CONFIG. */
     function aplicarConfiguracion() {
         const direccion = textoSeguro(CONFIG.DIRECCION);
         const maps = enlaceMaps();
@@ -510,7 +527,6 @@
             if (proxima) texto += ' Próxima apertura (referencial): ' + proxima + '.';
             $('banner-cerrado-texto').textContent = texto;
             $('banner-cerrado').hidden = false;
-            $('btn-enviar-texto').textContent = 'Reservar para próximo horario';
         }
 
         // Tiempo de preparación (nunca se garantiza)
@@ -519,19 +535,33 @@
             ? 'Tiempo estimado de preparación: ' + minutos + ' minutos (referencial).'
             : 'El tiempo de preparación será confirmado por WhatsApp.';
 
-        // Aviso visible del modo de prueba
-        if (MODO_PRUEBA) {
-            $('banner-prueba').hidden = false;
-            document.title = '[PRUEBA] ' + document.title;
-        }
-
         // Mensajes configurables
         const mensajePedido = textoSeguro(CONFIG.MENSAJE_PEDIDO);
         if (mensajePedido) {
             $('texto-confirmacion').textContent = mensajePedido + ' La disponibilidad, el tiempo de preparación y los pagos serán verificados por WhatsApp.';
         }
-        $('horas-expiracion').textContent = String(HORAS_EXPIRACION);
-        $('numero-visible').textContent = numeroLegible();
+        document.querySelectorAll('.horas-expiracion').forEach(function (el) { el.textContent = String(HORAS_EXPIRACION); });
+        document.querySelectorAll('.numero-visible').forEach(function (el) { el.textContent = numeroLegible(); });
+
+        // Avisos del modo de prueba: se crean solo cuando corresponde
+        if (MODO_PRUEBA) {
+            const banner = crear('div', { clase: 'banner-prueba', attrs: { role: 'status' } }, [
+                crear('p', {}, [
+                    crear('strong', { texto: 'MODO PRUEBA. ' }),
+                    document.createTextNode('Los pedidos llegan marcados como prueba. No pagues ni transfieras dinero real.')
+                ])
+            ]);
+            const saltar = document.querySelector('.saltar');
+            document.body.insertBefore(banner, saltar ? saltar.nextSibling : document.body.firstChild);
+            document.title = '[PRUEBA] ' + document.title;
+            if (CONFIG.DATOS_TRANSFERENCIA_ES_DEMO !== false) {
+                $('panel-transferencia').insertBefore(
+                    crear('p', { clase: 'demo-banco__aviso', texto: 'DATOS DE PRUEBA. NO REALIZAR TRANSFERENCIAS' }),
+                    $('panel-transferencia').firstChild
+                );
+            }
+            $('paso1-online').appendChild(crear('p', { clase: 'demo-banco__aviso', texto: 'ENLACE DE PRUEBA. NO SE REALIZA NINGÚN COBRO' }));
+        }
     }
 
     /** Crea los botones de filtro: Todas, Al Horno y cada categoría. */
@@ -542,12 +572,11 @@
         categorias.forEach(function (c) { opciones.push({ valor: 'cat:' + c, texto: c }); });
 
         opciones.forEach(function (op) {
-            const b = crear('button', {
+            contenedor.appendChild(crear('button', {
                 clase: 'filtro',
                 texto: op.texto,
                 attrs: { type: 'button', 'data-filtro': op.valor, 'aria-pressed': op.valor === filtroActivo ? 'true' : 'false' }
-            });
-            contenedor.appendChild(b);
+            }));
         });
     }
 
@@ -654,8 +683,7 @@
     /** Barra inferior con cantidad, total y botón «Revisar pedido». */
     function actualizarBarra() {
         const unidades = totalUnidades();
-        const barra = $('barra-carrito');
-        barra.hidden = unidades === 0;
+        $('barra-carrito').hidden = unidades === 0;
         document.body.classList.toggle('con-barra', unidades > 0);
         $('barra-cantidad').textContent = unidades + (unidades === 1 ? ' empanada' : ' empanadas');
         $('barra-total').textContent = formatearCLP(totalPesos());
@@ -664,17 +692,24 @@
     function actualizarTodo() {
         actualizarTarjetas();
         actualizarBarra();
-        if (checkoutAbierto()) renderCheckout();
+        if (checkoutAbierto()) {
+            renderEtapa(etapaActual);
+            renderPie();
+        }
     }
 
     /* =================================================================
-       7. CHECKOUT
+       7. CHECKOUT EN 4 PASOS: ABRIR, CERRAR Y AVANZAR
        ================================================================= */
 
     const dialogo = $('checkout');
     const dialogoNativo = typeof dialogo.showModal === 'function';
     let elementoPrevio = null;
     let scrollGuardado = 0;
+    let etapaActual = 1;            // 1, 2, 3, 4 o 'enviado'
+    let historialCheckout = false;  // se agregó una entrada al historial al abrir
+    let mensajeActual = '';
+    let ultimoClicWhatsApp = 0;
 
     function checkoutAbierto() {
         return dialogo.hasAttribute('open');
@@ -702,9 +737,7 @@
     function abrirCheckout() {
         if (checkoutAbierto()) return;
         elementoPrevio = document.activeElement;
-        mostrarVista('formulario');
         poblarFormulario();
-        renderCheckout();
         limpiarErrores();
         bloquearScroll();
         if (dialogoNativo) {
@@ -713,8 +746,14 @@
             dialogo.setAttribute('open', '');
             dialogo.classList.add('checkout--respaldo');
         }
-        $('checkout-cuerpo').scrollTop = 0;
-        $('btn-cerrar-checkout').focus();
+        // Botón «atrás» del celular: retrocede un paso en vez de salir de la página
+        try {
+            if (window.history && typeof window.history.pushState === 'function') {
+                window.history.pushState({ tpCheckout: true }, '');
+                historialCheckout = true;
+            }
+        } catch (e) { historialCheckout = false; }
+        irAEtapa(etapaInicial());
     }
 
     function cerrarCheckout() {
@@ -728,30 +767,144 @@
         }
     }
 
-    /** Limpieza al cerrar: desbloquea el scroll y devuelve el foco. */
+    /** Limpieza al cerrar: desbloquea el scroll, ordena el historial y devuelve el foco. */
     function alCerrarCheckout() {
         desbloquearScroll();
         $('confirmar-vaciar').hidden = true;
-        const destino = elementoPrevio && document.body.contains(elementoPrevio) && !elementoPrevio.closest('#barra-carrito[hidden]')
+        if (historialCheckout) {
+            historialCheckout = false;
+            try { window.history.back(); } catch (e) { /* sin historial disponible */ }
+        }
+        const destino = elementoPrevio && document.body.contains(elementoPrevio) && !elementoPrevio.closest('[hidden]')
             ? elementoPrevio
             : catalogoEl;
-        if (destino && typeof destino.focus === 'function') destino.focus();
+        if (destino && typeof destino.focus === 'function') destino.focus({ preventScroll: true });
     }
 
-    function mostrarVista(vista) {
-        $('form-pedido').hidden = vista !== 'formulario';
-        $('vista-envio').hidden = vista !== 'envio';
-        $('checkout-titulo').textContent = vista === 'envio' ? 'Enviar pedido' : 'Tu pedido';
+    /** Botón «atrás» del celular o del navegador con el checkout abierto. */
+    function alRetrocederHistorial() {
+        if (!historialCheckout || !checkoutAbierto()) return;
+        if (etapaActual === 'enviado' || (typeof etapaActual === 'number' && etapaActual > 1)) {
+            irAEtapa(etapaActual === 'enviado' ? 4 : etapaActual - 1);
+            try { window.history.pushState({ tpCheckout: true }, ''); } catch (e) { historialCheckout = false; }
+            return;
+        }
+        historialCheckout = false; // esa entrada del historial ya se usó
+        cerrarCheckout();
     }
 
-    /** Vuelve a dibujar todas las secciones dinámicas del checkout. */
-    function renderCheckout() {
-        renderResumen();
-        renderRetiro();
-        renderPagos();
+    /** Paso con el que se abre el checkout: retoma donde quedó el cliente. */
+    function etapaInicial() {
+        if (!lineasCarrito().length) return 1;
+        if (estado.whatsappAbierto && estado.referencia) return 'enviado';
+        const objetivo = Math.min(Math.max(Number(estado.paso) || 1, 1), 4);
+        for (let n = 1; n < objetivo; n++) {
+            if (validarEtapa(n, false).length) return n;
+        }
+        return objetivo;
     }
 
-    /** A. Resumen editable */
+    /** Muestra un paso, actualiza el avance y los botones del pie. */
+    function irAEtapa(etapa, opciones) {
+        const op = opciones || {};
+        etapaActual = etapa;
+        if (typeof etapa === 'number') {
+            estado.paso = etapa;
+            guardar();
+        }
+        ['1', '2', '3', '4', 'enviado'].forEach(function (id) {
+            $('etapa-' + id).hidden = String(etapa) !== id;
+        });
+        $('confirmar-vaciar').hidden = true;
+        renderEtapa(etapa);
+        renderAvance();
+        renderPie();
+
+        const cuerpo = $('checkout-cuerpo');
+        if (op.enfocar !== false) {
+            const titulo = $('t-etapa-' + etapa);
+            if (titulo) titulo.focus({ preventScroll: true });
+        }
+        cuerpo.scrollTop = 0;
+        if (typeof etapa === 'number') anunciar('Paso ' + etapa + ' de 4: ' + NOMBRES_ETAPA[etapa] + '.');
+    }
+
+    function renderEtapa(etapa) {
+        if (etapa === 1) renderResumen();
+        else if (etapa === 2) renderRetiro();
+        else if (etapa === 3) renderPagos();
+        else if (etapa === 4) prepararRevision();
+        else if (etapa === 'enviado') renderEnviado();
+    }
+
+    /** Indicador 1-2-3-4: pasos hechos, actual y pendientes. */
+    function renderAvance() {
+        const actual = etapaActual === 'enviado' ? 5 : etapaActual;
+        document.querySelectorAll('#avance .avance__paso').forEach(function (li) {
+            const n = Number(li.getAttribute('data-paso'));
+            li.classList.toggle('avance__paso--hecho', n < actual);
+            li.classList.toggle('avance__paso--actual', n === actual);
+            if (n === actual) li.setAttribute('aria-current', 'step');
+            else li.removeAttribute('aria-current');
+            li.querySelector('.avance__num').textContent = n < actual ? '✓' : String(n);
+        });
+    }
+
+    /** Botones del pie según el paso. */
+    function renderPie() {
+        const vacio = lineasCarrito().length === 0;
+        $('checkout-pie').hidden = etapaActual === 1 && vacio;
+        $('total-pie').textContent = formatearCLP(totalPesos());
+
+        const atras = $('btn-atras');
+        if (etapaActual === 1) atras.textContent = '‹ Agregar más';
+        else if (etapaActual === 'enviado') atras.textContent = '‹ Revisar';
+        else atras.textContent = '‹ Atrás';
+
+        const continuar = $('btn-continuar');
+        continuar.hidden = !(typeof etapaActual === 'number' && etapaActual < 4);
+        continuar.textContent = etapaActual === 3 ? 'Revisar y enviar' : 'Continuar';
+
+        const whatsapp = $('btn-enviar-whatsapp');
+        whatsapp.hidden = !(etapaActual === 4 || etapaActual === 'enviado');
+        whatsapp.classList.toggle('btn--destacado', etapaActual === 4);
+        $('btn-enviar-texto').textContent = etapaActual === 'enviado'
+            ? 'Volver a abrir WhatsApp'
+            : (TIENDA_ABIERTA ? 'Enviar pedido por WhatsApp' : 'Reservar para próximo horario');
+    }
+
+    /** «Continuar»: valida el paso actual y pasa al siguiente. */
+    function avanzar() {
+        if (typeof etapaActual !== 'number' || etapaActual >= 4) return;
+        if (etapaActual === 1) {
+            const quitados = revalidarCarrito();
+            if (quitados.length) {
+                actualizarTodo();
+                mostrarAvisoRecuperado('Algunas empanadas ya no están disponibles y las quitamos de tu pedido: ' + quitados.join(', ') + '. Revisa tu pedido antes de continuar.');
+                return;
+            }
+        }
+        const errores = validarEtapa(etapaActual, true);
+        if (errores.length) {
+            enfocarError(errores[0]);
+            return;
+        }
+        if (etapaActual === 1) mostrarAvisoRecuperado('');
+        irAEtapa(etapaActual + 1);
+    }
+
+    /** «Atrás»: en el paso 1 vuelve al menú. */
+    function retroceder() {
+        if (etapaActual === 1) cerrarCheckout();
+        else if (etapaActual === 'enviado') irAEtapa(4);
+        else irAEtapa(etapaActual - 1);
+    }
+
+    /* =================================================================
+       8. PASOS 1, 2 Y 3
+       ================================================================= */
+
+    /** Paso 1: resumen editable. */
     function renderResumen() {
         const lista = $('lista-resumen');
         const activo = document.activeElement;
@@ -794,6 +947,7 @@
 
         const vacio = lineas.length === 0;
         $('carrito-vacio').hidden = !vacio;
+        $('caja-resumen').hidden = vacio;
         $('btn-vaciar').hidden = vacio;
         if (vacio) $('confirmar-vaciar').hidden = true;
         $('total-checkout').textContent = formatearCLP(totalPesos());
@@ -806,21 +960,14 @@
         // Devuelve el foco al mismo botón tras redibujar
         if (focoPrevio && focoPrevio.id) {
             const mismo = lista.querySelector('[data-id="' + CSS.escape(focoPrevio.id) + '"][data-accion="' + focoPrevio.accion + '"]');
-            if (mismo) {
-                mismo.focus();
-            } else {
-                // El producto desapareció del resumen: el foco va al título
-                const titulo = $('t-resumen');
-                titulo.setAttribute('tabindex', '-1');
-                titulo.focus();
-            }
+            if (mismo) mismo.focus();
+            else $('t-etapa-1').focus();
         }
     }
 
-    /** B. Retiro: inmediato o programado (solo programado si está cerrado). */
+    /** Paso 2: retiro inmediato o programado (solo programado si está cerrado). */
     function renderRetiro() {
-        const hoy = fechaISO(new Date());
-        $('campo-fecha').min = hoy;
+        $('campo-fecha').min = fechaISO(new Date());
 
         if (!TIENDA_ABIERTA) {
             estado.retiroTipo = 'programado';
@@ -841,7 +988,7 @@
         }
     }
 
-    /** Datos de transferencia completos (sin contar el correo, que es opcional). */
+    /** Datos de transferencia definidos en menu.js. */
     function datosTransferencia() {
         const d = CONFIG.DATOS_TRANSFERENCIA || {};
         return {
@@ -854,36 +1001,32 @@
         };
     }
 
+    /** Completos sin contar el correo, que es opcional. */
     function transferenciaCompleta() {
         const d = datosTransferencia();
         return Boolean(d.banco && d.tipoCuenta && d.numeroCuenta && d.rut && d.titular);
     }
 
-    /** ¿Qué medios de pago están habilitados para este total? */
-    function disponibilidadPagos(total) {
+    /**
+     * Qué medios de pago se muestran y cuáles se pueden elegir para este total.
+     * Solo se muestran los medios correctamente configurados.
+     */
+    function metodosPago(total) {
         const maxTienda = enteroPositivo(CONFIG.MONTO_MAX_PAGO_TIENDA);
         const tiendaExcedida = maxTienda > 0 && total > maxTienda;
         // Por seguridad, cualquier valor distinto de false se trata como «demo».
         const esDemo = CONFIG.DATOS_TRANSFERENCIA_ES_DEMO !== false;
-        // En modo prueba la transferencia ficticia se habilita, con aviso visible
-        const transferenciaOk = (MODO_PRUEBA || !esDemo) && transferenciaCompleta();
-        const onlineOk = Boolean(linkPagoActivo());
+        const transferenciaVisible = (MODO_PRUEBA || !esDemo) && transferenciaCompleta();
+        const onlineVisible = Boolean(linkPagoActivo());
+        const motivoTienda = tiendaExcedida ? 'Disponible para pedidos de hasta ' + formatearCLP(maxTienda) + '.' : '';
 
         return {
             maxTienda: maxTienda,
             esDemo: esDemo,
-            tienda: {
-                ok: !tiendaExcedida,
-                motivo: tiendaExcedida ? 'Disponible para pedidos de hasta ' + formatearCLP(maxTienda) + '.' : ''
-            },
-            transferencia: {
-                ok: transferenciaOk,
-                motivo: transferenciaOk ? '' : 'No disponible por ahora.'
-            },
-            online: {
-                ok: onlineOk,
-                motivo: onlineOk ? '' : 'No disponible por ahora.'
-            }
+            efectivo: { visible: true, ok: !tiendaExcedida, motivo: motivoTienda },
+            tarjeta_local: { visible: true, ok: !tiendaExcedida, motivo: motivoTienda },
+            transferencia: { visible: transferenciaVisible, ok: transferenciaVisible, motivo: '' },
+            online: { visible: onlineVisible, ok: onlineVisible, motivo: '' }
         };
     }
 
@@ -918,39 +1061,44 @@
         return parseInt(String(estado.pagaCon || '').replace(/\D/g, ''), 10) || 0;
     }
 
-    /** Medios de pago: habilita/deshabilita opciones y muestra el panel elegido. */
+    /** Paso 3: lista de medios de pago; solo se despliega el elegido. */
     function renderPagos() {
         const total = totalPesos();
-        const disp = disponibilidadPagos(total);
+        const disp = metodosPago(total);
 
         // Si el medio elegido dejó de estar disponible, se desmarca
-        if (estado.pago && !disp[estado.pago].ok) {
-            const eraTienda = estado.pago === 'tienda';
+        if (estado.pago && !(disp[estado.pago] && disp[estado.pago].ok)) {
+            const eraTienda = estado.pago === 'efectivo' || estado.pago === 'tarjeta_local';
             estado.pago = '';
             guardar();
             mostrarErrorCampo('error-pago', eraTienda
-                ? 'El pago en tienda no está disponible para este total. Elige otro medio de pago.'
-                : 'El medio de pago que habías elegido no está disponible. Elige otro.');
+                ? 'El pago al retirar no está disponible para este total. Elige otro medio de pago.'
+                : 'El medio de pago que habías elegido ya no está disponible. Elige otro.');
         }
 
-        ['tienda', 'transferencia', 'online'].forEach(function (metodo) {
-            const label = document.querySelector('.metodo[data-metodo="' + metodo + '"]');
-            const input = label.querySelector('input');
-            const ok = disp[metodo].ok;
-            input.disabled = !ok;
-            input.checked = estado.pago === metodo;
-            label.classList.toggle('metodo--deshabilitado', !ok);
-            label.classList.toggle('metodo--activo', estado.pago === metodo);
+        METODOS_PAGO.forEach(function (metodo) {
+            const item = document.querySelector('.metodo-item[data-metodo="' + metodo + '"]');
+            const label = item.querySelector('.metodo');
+            const input = item.querySelector('input');
+            const elegido = estado.pago === metodo;
+            item.hidden = !disp[metodo].visible;
+            item.classList.toggle('metodo-item--abierto', elegido);
+            input.disabled = !disp[metodo].ok;
+            input.checked = elegido;
+            label.classList.toggle('metodo--deshabilitado', !disp[metodo].ok);
+            label.classList.toggle('metodo--activo', elegido);
             $('motivo-' + metodo).textContent = disp[metodo].motivo;
+            $('panel-' + metodo).hidden = !elegido;
         });
+        $('grupo-ahora').hidden = !(disp.transferencia.visible || disp.online.visible);
 
-        // Aviso amable cuando el total supera el máximo para pagar en tienda
+        // Aviso amable cuando el total supera el máximo para pagar en el local
         const aviso = $('aviso-limite-tienda');
-        if (!disp.tienda.ok) {
+        if (!disp.efectivo.ok) {
             const alternativas = [];
             if (disp.transferencia.ok) alternativas.push('transferencia');
-            if (disp.online.ok) alternativas.push('pago online con tarjeta');
-            aviso.textContent = 'Los pedidos sobre ' + formatearCLP(disp.maxTienda) + ' no pueden pagarse en el local. ' +
+            if (disp.online.ok) alternativas.push('tarjeta online');
+            aviso.textContent = 'Los pedidos sobre ' + formatearCLP(disp.maxTienda) + ' no pueden pagarse al retirar. ' +
                 (alternativas.length
                     ? 'Para pedidos grandes puedes usar ' + alternativas.join(' o ') + '.'
                     : 'Por ahora no hay otro medio de pago habilitado: puedes reducir la cantidad o escribirnos por WhatsApp para coordinar.');
@@ -959,32 +1107,20 @@
             aviso.hidden = true;
         }
 
-        // Panel: pago en tienda
-        $('panel-tienda').hidden = estado.pago !== 'tienda';
-        document.querySelectorAll('input[name="pagoTienda"]').forEach(function (r) {
-            r.checked = r.value === estado.pagoTienda;
-        });
-        $('panel-efectivo').hidden = estado.pagoTienda !== 'efectivo';
-        $('nota-tarjeta-local').hidden = estado.pagoTienda !== 'tarjeta';
-        renderVuelto(total);
+        // Totales visibles
+        $('total-etapa-3').textContent = formatearCLP(total);
+        document.querySelectorAll('.js-total').forEach(function (el) { el.textContent = formatearCLP(total); });
 
-        // Panel: transferencia real
-        $('panel-transferencia').hidden = estado.pago !== 'transferencia';
+        // Transferencia
         if (estado.pago === 'transferencia') llenarDatosBanco($('datos-transferencia'));
+        renderDemoTransferencia(disp);
 
-        // Datos de prueba: visibles solo como información, con aviso destacado
-        const demo = $('demo-transferencia');
-        demo.hidden = MODO_PRUEBA || !(disp.esDemo && transferenciaCompleta());
-        $('aviso-prueba-transferencia').hidden = !(MODO_PRUEBA && disp.esDemo);
-        $('aviso-prueba-online').hidden = !MODO_PRUEBA;
-        if (!demo.hidden) llenarDatosBanco($('datos-demo'));
-
-        // Panel: tarjeta online (dos pasos)
-        $('panel-online').hidden = estado.pago !== 'online';
+        // Tarjeta online (dos pasos)
         $('online-total').textContent = formatearCLP(total);
         const link = $('link-pagar');
-        if (disp.online.ok) {
-            link.href = linkPagoActivo();
+        const urlPago = linkPagoActivo();
+        if (urlPago) {
+            link.href = urlPago;
             link.removeAttribute('aria-disabled');
             link.removeAttribute('tabindex');
         } else {
@@ -993,28 +1129,55 @@
             link.setAttribute('tabindex', '-1');
         }
         $('paso2-online').classList.toggle('paso--activo', estado.pagoOnlineAbierto);
+
+        // Efectivo
+        renderVuelto(total);
+    }
+
+    /**
+     * Datos de transferencia de prueba: solo informativos, nunca seleccionables,
+     * con un aviso destacado. Se crean únicamente si los datos son de demostración.
+     */
+    function renderDemoTransferencia(disp) {
+        const contenedor = $('contenedor-demo-transferencia');
+        const mostrar = disp.esDemo && !MODO_PRUEBA && transferenciaCompleta();
+        if (!mostrar) {
+            contenedor.replaceChildren();
+            return;
+        }
+        if (contenedor.firstChild) return;
+        const dl = crear('dl');
+        llenarDatosBanco(dl);
+        contenedor.appendChild(crear('details', { clase: 'demo-banco' }, [
+            crear('summary', { texto: 'Ver datos de transferencia (de prueba)' }),
+            crear('p', { clase: 'demo-banco__aviso', texto: 'DATOS DE PRUEBA. NO REALIZAR TRANSFERENCIAS', attrs: { role: 'note' } }),
+            crear('div', { clase: 'tarjeta-banco tarjeta-banco--demo' }, [dl]),
+            crear('p', { clase: 'nota', texto: 'Esta opción se habilitará cuando el local publique sus datos definitivos.' })
+        ]));
     }
 
     /** Cálculo de vuelto para pago en efectivo. */
     function renderVuelto(total) {
         const pagaCon = montoPagaCon();
+        const campo = $('campo-paga-con');
+        const caja = campo.closest('.input-pesos');
         $('calc-total').textContent = formatearCLP(total);
         if (!pagaCon) {
             $('calc-paga').textContent = 'Monto justo';
             $('calc-vuelto').textContent = '—';
-            mostrarErrorCampo('error-paga-con', '', $('campo-paga-con'));
-            $('campo-paga-con').closest('.input-pesos').classList.remove('invalido');
+            mostrarErrorCampo('error-paga-con', '', campo);
+            caja.classList.remove('invalido');
             return;
         }
         $('calc-paga').textContent = formatearCLP(pagaCon);
         if (pagaCon < total) {
             $('calc-vuelto').textContent = '—';
-            mostrarErrorCampo('error-paga-con', 'El monto debe ser igual o mayor al total (' + formatearCLP(total) + ').', $('campo-paga-con'));
-            $('campo-paga-con').closest('.input-pesos').classList.add('invalido');
+            mostrarErrorCampo('error-paga-con', 'El monto debe ser igual o mayor al total (' + formatearCLP(total) + ').', campo);
+            caja.classList.add('invalido');
         } else {
             $('calc-vuelto').textContent = formatearCLP(pagaCon - total);
-            mostrarErrorCampo('error-paga-con', '', $('campo-paga-con'));
-            $('campo-paga-con').closest('.input-pesos').classList.remove('invalido');
+            mostrarErrorCampo('error-paga-con', '', campo);
+            caja.classList.remove('invalido');
         }
     }
 
@@ -1031,115 +1194,11 @@
     }
 
     /* =================================================================
-       8. VALIDACIÓN, MENSAJE Y ENVÍO POR WHATSAPP
+       9. PASO 4, MENSAJE Y ENVÍO POR WHATSAPP
        ================================================================= */
 
-    function mostrarErrorCampo(idError, mensaje, campo) {
-        const p = $(idError);
-        p.textContent = mensaje || '';
-        p.hidden = !mensaje;
-        if (campo) {
-            if (mensaje) campo.setAttribute('aria-invalid', 'true');
-            else campo.removeAttribute('aria-invalid');
-        }
-    }
-
-    function limpiarErrores() {
-        mostrarErrorCampo('error-nombre', '', $('campo-nombre'));
-        mostrarErrorCampo('error-retiro', '', $('campo-fecha'));
-        $('campo-hora').removeAttribute('aria-invalid');
-        mostrarErrorCampo('error-pago', '');
-        mostrarErrorCampo('error-pago-tienda', '');
-        $('error-general').hidden = true;
-    }
-
-    /**
-     * Revalida el carrito contra MENU justo antes de enviar.
-     * Devuelve los nombres de productos que se quitaron.
-     */
-    function revalidarCarrito() {
-        const quitados = [];
-        Object.keys(estado.carrito).forEach(function (id) {
-            const p = productosPorId.get(id);
-            const cantidad = enteroPositivo(estado.carrito[id]);
-            if (!p || !p.disponible || !cantidad) {
-                if (p) quitados.push(p.nombre);
-                delete estado.carrito[id];
-            } else {
-                estado.carrito[id] = cantidad;
-            }
-        });
-        if (quitados.length) {
-            reiniciarSolicitud();
-            guardar();
-        }
-        return quitados;
-    }
-
-    /** Valida todo el formulario. Devuelve el primer elemento con error o null. */
-    function validarFormulario() {
-        limpiarErrores();
-        let primero = null;
-        const marcar = function (el) { if (!primero) primero = el; };
-        const total = totalPesos();
-
-        // Carrito
-        if (!lineasCarrito().length) {
-            marcar($('btn-cerrar-checkout'));
-            $('error-general').textContent = 'Tu carrito está vacío. Agrega al menos una empanada.';
-            $('error-general').hidden = false;
-            return primero;
-        }
-        if (erroresLimites().length) marcar($('lista-resumen').querySelector('button') || $('alerta-limites'));
-
-        // Nombre
-        const nombre = estado.nombre.trim();
-        if (nombre.length < 2) {
-            mostrarErrorCampo('error-nombre', 'Escribe el nombre de quien retira.', $('campo-nombre'));
-            marcar($('campo-nombre'));
-        }
-
-        // Retiro
-        if (!estado.retiroTipo) {
-            mostrarErrorCampo('error-retiro', 'Elige cuándo retiras tu pedido.');
-            marcar(document.querySelector('input[name="retiro"]'));
-        } else if (estado.retiroTipo === 'programado') {
-            const fecha = construirFecha(estado.retiroFecha, estado.retiroHora);
-            if (!fecha) {
-                mostrarErrorCampo('error-retiro', TIENDA_ABIERTA
-                    ? 'Indica la fecha y la hora de retiro.'
-                    : 'Indica la fecha y la hora de tu reserva.', $('campo-fecha'));
-                marcar(!estado.retiroFecha ? $('campo-fecha') : $('campo-hora'));
-            } else if (fecha.getTime() <= Date.now()) {
-                mostrarErrorCampo('error-retiro', 'La fecha y hora deben ser posteriores a este momento.', $('campo-fecha'));
-                $('campo-hora').setAttribute('aria-invalid', 'true');
-                marcar($('campo-fecha'));
-            }
-        }
-
-        // Pago
-        const disp = disponibilidadPagos(total);
-        if (!estado.pago) {
-            mostrarErrorCampo('error-pago', 'Elige un medio de pago.');
-            marcar(document.querySelector('input[name="pago"]:not(:disabled)') || $('error-pago'));
-        } else if (!disp[estado.pago].ok) {
-            mostrarErrorCampo('error-pago', 'Ese medio de pago no está disponible. Elige otro.');
-            marcar(document.querySelector('input[name="pago"]:not(:disabled)') || $('error-pago'));
-        } else if (estado.pago === 'tienda') {
-            if (!estado.pagoTienda) {
-                mostrarErrorCampo('error-pago-tienda', 'Indica si pagarás en efectivo o con tarjeta en el local.');
-                marcar(document.querySelector('input[name="pagoTienda"]'));
-            } else if (estado.pagoTienda === 'efectivo') {
-                const pagaCon = montoPagaCon();
-                if (pagaCon && pagaCon < total) marcar($('campo-paga-con'));
-            }
-        }
-
-        if (primero) {
-            $('error-general').textContent = 'Revisa los datos marcados para continuar.';
-            $('error-general').hidden = false;
-        }
-        return primero;
+    function requiereComprobante() {
+        return estado.pago === 'transferencia' || estado.pago === 'online';
     }
 
     function textoRetiro() {
@@ -1149,18 +1208,38 @@
         return (TIENDA_ABIERTA ? '' : 'Reserva para el ') + fechaLegible(fecha);
     }
 
+    /** Texto del medio de pago para el mensaje de WhatsApp. */
     function textoPago(total) {
         switch (estado.pago) {
-            case 'tienda':
-                if (estado.pagoTienda === 'tarjeta') return 'Tarjeta en local';
+            case 'efectivo':
                 if (montoPagaCon()) {
                     return 'Efectivo (paga con ' + formatearCLP(montoPagaCon()) + ', vuelto estimado ' + formatearCLP(montoPagaCon() - total) + ')';
                 }
                 return 'Efectivo (paga justo o sin monto especificado)';
+            case 'tarjeta_local':
+                return 'Tarjeta en local';
             case 'transferencia':
                 return 'Transferencia (enviaré el comprobante por este chat)';
             case 'online':
                 return 'Link de pago con tarjeta (enviaré el comprobante por este chat)';
+            default:
+                return 'Por definir';
+        }
+    }
+
+    /** Texto del medio de pago para la revisión en pantalla. */
+    function textoPagoLegible(total) {
+        switch (estado.pago) {
+            case 'efectivo':
+                return montoPagaCon()
+                    ? 'Efectivo al retirar · pagas con ' + formatearCLP(montoPagaCon()) + ' · vuelto estimado ' + formatearCLP(montoPagaCon() - total)
+                    : 'Efectivo al retirar · monto justo';
+            case 'tarjeta_local':
+                return 'Tarjeta en el local, al retirar';
+            case 'transferencia':
+                return 'Transferencia bancaria · envías el comprobante por WhatsApp';
+            case 'online':
+                return 'Tarjeta online (link de pago) · envías el comprobante por WhatsApp';
             default:
                 return 'Por definir';
         }
@@ -1199,91 +1278,133 @@
         return 'https://wa.me/' + NUMERO_WHATSAPP + '?text=' + encodeURIComponent(mensaje);
     }
 
-    let mensajeActual = '';
-    let procesando = false;
-    let ultimoClicWhatsApp = 0;
-
-    /** Paso previo a WhatsApp: valida y muestra la solicitud preparada. */
-    function prepararSolicitud() {
-        if (procesando) return;
-        procesando = true;
-        const boton = $('btn-enviar');
-        boton.disabled = true;
-
-        try {
-            // Revalida productos, disponibilidad y precios con el MENU actual
-            const quitados = revalidarCarrito();
-            if (quitados.length) {
-                actualizarTodo();
-                mostrarAvisoRecuperado('Algunas empanadas ya no están disponibles y las quitamos de tu pedido: ' + quitados.join(', ') + '. Revisa tu pedido antes de continuar.');
-                $('aviso-recuperado').scrollIntoView({ block: 'start' });
-                return;
-            }
-
-            renderPagos(); // recalcula total y disponibilidad de pagos
-            const conError = validarFormulario();
-            if (conError) {
-                conError.focus();
-                if (conError.scrollIntoView) conError.scrollIntoView({ block: 'center' });
-                return;
-            }
-
-            if (!NUMERO_WHATSAPP || NUMERO_WHATSAPP.length < 8) {
-                $('error-general').textContent = 'El número de WhatsApp del local no está configurado. Por favor intenta más tarde.';
-                $('error-general').hidden = false;
-                return;
-            }
-
-            if (!estado.referencia) estado.referencia = generarReferencia();
+    /** Prepara el mensaje y el enlace de WhatsApp con los datos actuales. */
+    function actualizarMensaje() {
+        if (!estado.referencia) {
+            estado.referencia = generarReferencia();
             guardar();
-
-            mensajeActual = construirMensaje();
-            $('mensaje-preview').textContent = mensajeActual;
-            $('btn-abrir-whatsapp').href = enlaceWhatsApp(mensajeActual);
-            $('codigo-envio').textContent = estado.referencia;
-            $('recordatorio-comprobante').hidden = !(estado.pago === 'transferencia' || estado.pago === 'online');
-            actualizarEstadoEnvio(estado.whatsappAbierto);
-
-            mostrarVista('envio');
-            $('checkout-cuerpo').scrollTop = 0;
-            $('t-envio').focus();
-        } finally {
-            procesando = false;
-            boton.disabled = false;
         }
+        mensajeActual = construirMensaje();
+        $('mensaje-preview').textContent = mensajeActual;
+        $('btn-enviar-whatsapp').href = enlaceWhatsApp(mensajeActual);
     }
 
-    /** Mensajes de estado honestos: nunca «Pedido confirmado». */
-    function actualizarEstadoEnvio(abierto) {
-        const caja = $('estado-envio');
-        caja.classList.toggle('estado-envio--abierto', abierto);
-        // Paso 1 (abrir WhatsApp) -> Paso 2 (tocar Enviar en WhatsApp)
-        $('paso-envio-1').classList.toggle('paso-envio--actual', !abierto);
-        $('paso-envio-1').classList.toggle('paso-envio--hecho', abierto);
-        $('paso-envio-2').classList.toggle('paso-envio--actual', abierto);
-        $('paso-envio-1').querySelector('.paso-envio__num').textContent = abierto ? '✓' : '1';
-        if (abierto) {
-            $('estado-envio-etiqueta').textContent = 'Falta tocar Enviar en WhatsApp';
-            $('t-envio').textContent = 'Se abrió el enlace para continuar tu pedido';
-            $('estado-envio-texto').textContent = 'Recuerda tocar Enviar en WhatsApp y esperar la confirmación del local. Si no se abrió WhatsApp, copia el mensaje y envíalo manualmente.';
-            $('btn-abrir-whatsapp-texto').textContent = 'Volver a abrir WhatsApp';
-        } else {
-            $('estado-envio-etiqueta').textContent = 'Último paso · tu pedido aún no se envía';
-            $('t-envio').textContent = '¡Casi listo! Falta enviar tu pedido';
-            $('estado-envio-texto').textContent = 'Solicitud preparada. Revisa tu pedido y continúa por WhatsApp.';
-            $('btn-abrir-whatsapp-texto').textContent = 'Abrir WhatsApp con mi pedido';
-        }
+    /** Paso 4: resumen final antes de abrir WhatsApp. */
+    function prepararRevision() {
+        actualizarMensaje();
+        $('recordatorio-comprobante').hidden = !requiereComprobante();
+        renderRevision();
     }
 
-    /** Clic en «Abrir WhatsApp con mi pedido» con protección ante clics repetidos. */
-    function alAbrirWhatsApp(evento) {
+    /** Dibuja la revisión final con enlaces para editar cada parte. */
+    function renderRevision() {
+        const contenedor = $('revision');
+        contenedor.replaceChildren();
+        const total = totalPesos();
+
+        const cabecera = function (titulo, etapa) {
+            return crear('div', { clase: 'revision__cabecera' }, [
+                crear('h4', { texto: titulo }),
+                crear('button', {
+                    clase: 'btn-enlace',
+                    texto: 'Editar',
+                    attrs: { type: 'button', 'data-ir-etapa': String(etapa), 'aria-label': 'Editar ' + titulo.toLowerCase() }
+                })
+            ]);
+        };
+        const fila = function (dt, dd) {
+            return crear('div', {}, [crear('dt', { texto: dt }), crear('dd', { texto: dd })]);
+        };
+
+        // Empanadas
+        const items = crear('ul', { clase: 'revision__items' });
+        lineasCarrito().forEach(function (l) {
+            items.appendChild(crear('li', {}, [
+                crear('span', { texto: l.cantidad + 'x ' + l.producto.nombre }),
+                crear('span', { texto: formatearCLP(l.subtotal) })
+            ]));
+        });
+        contenedor.appendChild(crear('div', { clase: 'revision__bloque' }, [
+            cabecera('Empanadas', 1),
+            items,
+            crear('div', { clase: 'revision__total' }, [
+                crear('span', { texto: 'Total' }),
+                crear('strong', { texto: formatearCLP(total) })
+            ])
+        ]));
+
+        // Retiro
+        const datos = crear('dl', {}, [
+            fila('Retira', estado.nombre.trim()),
+            fila('Cuándo', textoRetiro()),
+            fila('Dónde', textoSeguro(CONFIG.DIRECCION) + ' (retiro en el local)')
+        ]);
+        const notas = limpiarParaMensaje(estado.notas, true);
+        if (notas) datos.appendChild(fila('Notas', notas));
+        contenedor.appendChild(crear('div', { clase: 'revision__bloque' }, [cabecera('Retiro', 2), datos]));
+
+        // Pago
+        contenedor.appendChild(crear('div', { clase: 'revision__bloque' }, [
+            cabecera('Pago', 3),
+            crear('p', { clase: 'revision__pago', texto: textoPagoLegible(total) })
+        ]));
+    }
+
+    /** Vista posterior a abrir WhatsApp: lo que falta hacer. */
+    function renderEnviado() {
+        actualizarMensaje();
+        $('codigo-envio').textContent = estado.referencia;
+        $('paso-envio-comprobante').hidden = !requiereComprobante();
+    }
+
+    /**
+     * Clic en el botón verde. Es un enlace real (abre WhatsApp aunque el
+     * navegador bloquee ventanas emergentes). Antes de seguirlo se revalida
+     * todo; si algo falla, se cancela y se lleva al cliente al paso a corregir.
+     */
+    function alEnviarWhatsApp(evento) {
+        const enlace = evento.currentTarget;
         const ahora = Date.now();
-        const enlace = $('btn-abrir-whatsapp');
-        if (ahora - ultimoClicWhatsApp < BLOQUEO_WHATSAPP_MS || !mensajeActual) {
+
+        // Evita aperturas repetidas por varios toques seguidos
+        if (ahora - ultimoClicWhatsApp < BLOQUEO_WHATSAPP_MS) {
             evento.preventDefault();
-            if (mensajeActual) mostrarToast('Ya abrimos WhatsApp. Revisa la otra pestaña o aplicación.');
+            mostrarToast('Ya abrimos WhatsApp. Revisa la otra pestaña o aplicación.');
             return;
         }
+
+        // Revalida productos, disponibilidad y precios con el MENU actual
+        const quitados = revalidarCarrito();
+        if (quitados.length) {
+            evento.preventDefault();
+            actualizarTodo();
+            mostrarAvisoRecuperado('Algunas empanadas ya no están disponibles y las quitamos de tu pedido: ' + quitados.join(', ') + '. Revisa tu pedido antes de enviarlo.');
+            irAEtapa(1);
+            return;
+        }
+
+        // Revalida cada paso
+        for (let n = 1; n <= 3; n++) {
+            const errores = validarEtapa(n, false);
+            if (errores.length) {
+                evento.preventDefault();
+                irAEtapa(n, { enfocar: false });
+                validarEtapa(n, true);
+                enfocarError(errores[0]);
+                return;
+            }
+        }
+
+        if (!NUMERO_WHATSAPP || NUMERO_WHATSAPP.length < 8) {
+            evento.preventDefault();
+            mostrarToast('El número de WhatsApp del local no está configurado. Por favor intenta más tarde.');
+            return;
+        }
+
+        // Mensaje recalculado justo antes de que el navegador siga el enlace
+        actualizarMensaje();
+        enlace.href = enlaceWhatsApp(mensajeActual);
+
         ultimoClicWhatsApp = ahora;
         enlace.setAttribute('aria-disabled', 'true');
         setTimeout(function () { enlace.removeAttribute('aria-disabled'); }, BLOQUEO_WHATSAPP_MS);
@@ -1291,7 +1412,25 @@
         // El carrito NO se vacía: el cliente puede volver y reenviar
         estado.whatsappAbierto = true;
         guardar();
-        actualizarEstadoEnvio(true);
+
+        // Se cambia de vista un instante después, sin interferir con la apertura
+        setTimeout(function () {
+            if (checkoutAbierto()) irAEtapa('enviado');
+        }, 300);
+    }
+
+    /** «Ya envié mi pedido»: vacía el carrito a pedido del cliente. */
+    function marcarComoEnviado() {
+        estado.carrito = {};
+        estado.pagaCon = '';
+        estado.pagoOnlineAbierto = false;
+        estado.paso = 1;
+        reiniciarSolicitud();
+        mensajeActual = '';
+        guardar();
+        cerrarCheckout();
+        actualizarTodo();
+        mostrarToast('¡Gracias! Ahora espera la confirmación de Tía Paola por WhatsApp.');
     }
 
     function mostrarAvisoRecuperado(texto) {
@@ -1307,9 +1446,8 @@
         mensajeActual = '';
         poblarFormulario();
         mostrarAvisoRecuperado('');
-        mostrarVista('formulario');
-        actualizarTodo();
         if (checkoutAbierto()) cerrarCheckout();
+        actualizarTodo();
         mostrarToast('Listo. Borramos los datos de tu pedido de este navegador.');
     }
 
@@ -1332,7 +1470,161 @@
     }
 
     /* =================================================================
-       9. PORTAPAPELES, COMPARTIR Y AVISOS
+       10. VALIDACIÓN POR PASO
+       ================================================================= */
+
+    // Mensajes de error que pertenecen a cada paso
+    const ERRORES_POR_ETAPA = {
+        1: ['alerta-limites'],
+        2: ['error-nombre', 'error-retiro'],
+        3: ['error-pago', 'error-paga-con']
+    };
+
+    function mostrarErrorCampo(idError, mensaje, campo) {
+        const p = $(idError);
+        p.textContent = mensaje || '';
+        p.hidden = !mensaje;
+        if (campo) {
+            if (mensaje) campo.setAttribute('aria-invalid', 'true');
+            else campo.removeAttribute('aria-invalid');
+        }
+    }
+
+    function limpiarErrores() {
+        mostrarErrorCampo('error-nombre', '', $('campo-nombre'));
+        mostrarErrorCampo('error-retiro', '', $('campo-fecha'));
+        $('campo-hora').removeAttribute('aria-invalid');
+        mostrarErrorCampo('error-pago', '');
+    }
+
+    /**
+     * Revalida el carrito contra MENU.
+     * Devuelve los nombres de productos que se quitaron.
+     */
+    function revalidarCarrito() {
+        const quitados = [];
+        Object.keys(estado.carrito).forEach(function (id) {
+            const p = productosPorId.get(id);
+            const cantidad = enteroPositivo(estado.carrito[id]);
+            if (!p || !p.disponible || !cantidad) {
+                if (p) quitados.push(p.nombre);
+                delete estado.carrito[id];
+            } else {
+                estado.carrito[id] = cantidad;
+            }
+        });
+        if (quitados.length) {
+            reiniciarSolicitud();
+            guardar();
+        }
+        return quitados;
+    }
+
+    /** Error del retiro, o null si está bien. */
+    function errorRetiro() {
+        const tipo = TIENDA_ABIERTA ? estado.retiroTipo : 'programado';
+        if (!tipo) {
+            return { idError: 'error-retiro', mensaje: 'Elige cuándo retiras tu pedido.', foco: document.querySelector('input[name="retiro"]') };
+        }
+        if (tipo === 'programado') {
+            const fecha = construirFecha(estado.retiroFecha, estado.retiroHora);
+            if (!fecha) {
+                return {
+                    idError: 'error-retiro',
+                    mensaje: TIENDA_ABIERTA ? 'Indica la fecha y la hora de retiro.' : 'Indica la fecha y la hora de tu reserva.',
+                    campo: !estado.retiroFecha ? $('campo-fecha') : $('campo-hora'),
+                    foco: !estado.retiroFecha ? $('campo-fecha') : $('campo-hora')
+                };
+            }
+            if (fecha.getTime() <= Date.now()) {
+                return { idError: 'error-retiro', mensaje: 'La fecha y hora deben ser posteriores a este momento.', campo: $('campo-fecha'), foco: $('campo-fecha') };
+            }
+        }
+        return null;
+    }
+
+    function primerMetodoDisponible() {
+        const items = document.querySelectorAll('.metodo-item:not([hidden]) input[name="pago"]:not(:disabled)');
+        return items.length ? items[0] : null;
+    }
+
+    /**
+     * Valida un paso. Devuelve la lista de errores
+     * ({ idError, mensaje, campo, foco }). Con mostrar=true los pinta.
+     */
+    function validarEtapa(n, mostrar) {
+        const errores = [];
+        if (n === 1) {
+            if (!lineasCarrito().length) {
+                errores.push({ idError: 'alerta-limites', mensaje: 'Tu carrito está vacío. Agrega al menos una empanada.', foco: null });
+            }
+            erroresLimites().forEach(function (m) {
+                errores.push({ idError: 'alerta-limites', mensaje: m, foco: $('lista-resumen').querySelector('button') });
+            });
+        } else if (n === 2) {
+            if (estado.nombre.trim().length < 2) {
+                errores.push({ idError: 'error-nombre', mensaje: 'Escribe el nombre de quien retira.', campo: $('campo-nombre'), foco: $('campo-nombre') });
+            }
+            const retiro = errorRetiro();
+            if (retiro) errores.push(retiro);
+        } else if (n === 3) {
+            const total = totalPesos();
+            const disp = metodosPago(total);
+            if (!estado.pago) {
+                errores.push({ idError: 'error-pago', mensaje: 'Elige un medio de pago.', foco: primerMetodoDisponible() });
+            } else if (!disp[estado.pago] || !disp[estado.pago].ok) {
+                errores.push({ idError: 'error-pago', mensaje: 'Ese medio de pago no está disponible. Elige otro.', foco: primerMetodoDisponible() });
+            } else if (estado.pago === 'efectivo') {
+                const pagaCon = montoPagaCon();
+                if (pagaCon && pagaCon < total) {
+                    errores.push({
+                        idError: 'error-paga-con',
+                        mensaje: 'El monto debe ser igual o mayor al total (' + formatearCLP(total) + ').',
+                        campo: $('campo-paga-con'),
+                        foco: $('campo-paga-con')
+                    });
+                }
+            }
+        }
+        if (mostrar) mostrarErroresEtapa(n, errores);
+        return errores;
+    }
+
+    function mostrarErroresEtapa(n, errores) {
+        (ERRORES_POR_ETAPA[n] || []).forEach(function (id) {
+            $(id).textContent = '';
+            $(id).hidden = true;
+        });
+        if (n === 2) ['campo-nombre', 'campo-fecha', 'campo-hora'].forEach(function (id) { $(id).removeAttribute('aria-invalid'); });
+        if (n === 3) $('campo-paga-con').removeAttribute('aria-invalid');
+
+        const textos = {};
+        errores.forEach(function (err) {
+            textos[err.idError] = (textos[err.idError] ? textos[err.idError] + ' ' : '') + err.mensaje;
+            if (err.campo) err.campo.setAttribute('aria-invalid', 'true');
+        });
+        Object.keys(textos).forEach(function (id) {
+            $(id).textContent = textos[id];
+            $(id).hidden = false;
+        });
+    }
+
+    /** Lleva el foco al primer error y lo deja a la vista. */
+    function enfocarError(error) {
+        const el = error && error.foco;
+        if (el && typeof el.focus === 'function' && el.offsetParent !== null) {
+            el.focus({ preventScroll: true });
+            try { el.scrollIntoView({ block: 'center' }); } catch (e) { el.scrollIntoView(); }
+            return;
+        }
+        const mensaje = error && $(error.idError);
+        if (mensaje) {
+            try { mensaje.scrollIntoView({ block: 'center' }); } catch (e) { mensaje.scrollIntoView(); }
+        }
+    }
+
+    /* =================================================================
+       11. PORTAPAPELES, COMPARTIR Y AVISOS
        ================================================================= */
 
     /** Intenta copiar texto. Devuelve true si funcionó. */
@@ -1440,6 +1732,7 @@
         if (hayDatosGuardables() && estaExpirado(estado)) {
             borrarAlmacenamiento();
             estado = estadoInicial();
+            mensajeActual = '';
             poblarFormulario();
             if (checkoutAbierto()) cerrarCheckout();
             actualizarTodo();
@@ -1448,7 +1741,7 @@
     }
 
     /* =================================================================
-       10. EVENTOS E INICIO
+       12. EVENTOS E INICIO
        ================================================================= */
 
     function registrarEventos() {
@@ -1456,7 +1749,12 @@
         catalogoEl.addEventListener('click', function (e) {
             const boton = e.target.closest('button[data-accion]');
             if (!boton || boton.disabled) return;
-            cambiarCantidad(boton.getAttribute('data-id'), boton.getAttribute('data-accion') === 'sumar' ? 1 : -1);
+            const cambio = cambiarCantidad(boton.getAttribute('data-id'), boton.getAttribute('data-accion') === 'sumar' ? 1 : -1);
+            // Si el pedido cambió desde el menú, el checkout vuelve a empezar por el resumen
+            if (cambio && estado.paso !== 1) {
+                estado.paso = 1;
+                guardar();
+            }
         });
 
         // Filtros
@@ -1504,8 +1802,10 @@
         $('btn-revisar').addEventListener('click', abrirCheckout);
         $('btn-cerrar-checkout').addEventListener('click', cerrarCheckout);
         dialogo.addEventListener('click', function (e) {
-            if (e.target === dialogo) cerrarCheckout(); // clic en el fondo oscuro
-            if (e.target.closest('[data-cerrar-checkout]')) cerrarCheckout();
+            if (e.target === dialogo) { cerrarCheckout(); return; } // clic en el fondo oscuro
+            if (e.target.closest('[data-cerrar-checkout]')) { cerrarCheckout(); return; }
+            const editar = e.target.closest('[data-ir-etapa]');
+            if (editar) irAEtapa(Number(editar.getAttribute('data-ir-etapa')));
         });
         dialogo.addEventListener('close', function () { if (dialogoNativo) alCerrarCheckout(); });
         // Si algún navegador desplaza el contenedor del diálogo, se devuelve a su lugar
@@ -1516,8 +1816,17 @@
             // Escape para el respaldo sin <dialog> nativo
             if (e.key === 'Escape' && !dialogoNativo && checkoutAbierto()) cerrarCheckout();
         });
+        window.addEventListener('popstate', alRetrocederHistorial);
 
-        // Resumen editable
+        // Navegación entre pasos
+        $('form-pedido').addEventListener('submit', function (e) {
+            e.preventDefault();
+            avanzar();
+        });
+        $('btn-atras').addEventListener('click', retroceder);
+        $('btn-enviar-whatsapp').addEventListener('click', alEnviarWhatsApp);
+
+        // Paso 1: resumen editable
         $('lista-resumen').addEventListener('click', function (e) {
             const boton = e.target.closest('button[data-accion]');
             if (!boton) return;
@@ -1527,8 +1836,6 @@
             else if (accion === 'restar') cambiarCantidad(id, -1);
             else if (accion === 'eliminar') quitarProducto(id);
         });
-
-        // Vaciar carrito con confirmación
         $('btn-vaciar').addEventListener('click', function () {
             $('confirmar-vaciar').hidden = false;
             $('btn-vaciar-no').focus();
@@ -1544,41 +1851,37 @@
             if (volver) volver.focus();
         });
 
-        // Datos del cliente
+        // Paso 2: datos del cliente
         $('campo-nombre').addEventListener('input', function (e) {
             estado.nombre = e.target.value.slice(0, 60);
             if (estado.nombre.trim().length >= 2) mostrarErrorCampo('error-nombre', '', e.target);
             guardar();
         });
-
         document.querySelectorAll('input[name="retiro"]').forEach(function (r) {
             r.addEventListener('change', function () {
                 estado.retiroTipo = r.value;
                 mostrarErrorCampo('error-retiro', '', $('campo-fecha'));
                 guardar();
                 renderRetiro();
-                if (r.value === 'programado') $('campo-fecha').focus();
             });
         });
-
-        $('campo-fecha').addEventListener('change', function (e) {
-            estado.retiroFecha = e.target.value;
-            mostrarErrorCampo('error-retiro', '', e.target);
-            guardar();
+        ['input', 'change'].forEach(function (tipo) {
+            $('campo-fecha').addEventListener(tipo, function (e) {
+                estado.retiroFecha = e.target.value;
+                mostrarErrorCampo('error-retiro', '', e.target);
+                guardar();
+            });
+            $('campo-hora').addEventListener(tipo, function (e) {
+                estado.retiroHora = e.target.value;
+                e.target.removeAttribute('aria-invalid');
+                mostrarErrorCampo('error-retiro', '', $('campo-fecha'));
+                guardar();
+            });
         });
-        $('campo-hora').addEventListener('change', function (e) {
-            estado.retiroHora = e.target.value;
-            e.target.removeAttribute('aria-invalid');
-            mostrarErrorCampo('error-retiro', '', $('campo-fecha'));
-            guardar();
-        });
-
         $('campo-notas').addEventListener('input', function (e) {
             estado.notas = e.target.value.slice(0, 300);
             guardar();
         });
-
-        // Sugerencias de notas
         document.querySelectorAll('.sugerencia').forEach(function (b) {
             b.addEventListener('click', function () {
                 const nota = b.getAttribute('data-nota');
@@ -1590,25 +1893,19 @@
             });
         });
 
-        // Medios de pago
+        // Paso 3: medios de pago
         document.querySelectorAll('input[name="pago"]').forEach(function (r) {
             r.addEventListener('change', function () {
                 if (r.disabled) return;
                 estado.pago = r.value;
-                if (r.value !== 'tienda') estado.pagoTienda = estado.pagoTienda || '';
                 mostrarErrorCampo('error-pago', '');
                 reiniciarSolicitud();
                 guardar();
                 renderPagos();
-            });
-        });
-        document.querySelectorAll('input[name="pagoTienda"]').forEach(function (r) {
-            r.addEventListener('change', function () {
-                estado.pagoTienda = r.value;
-                mostrarErrorCampo('error-pago-tienda', '');
-                reiniciarSolicitud();
-                guardar();
-                renderPagos();
+                const panel = $('panel-' + r.value);
+                if (panel && panel.scrollIntoView) {
+                    try { panel.scrollIntoView({ block: 'nearest' }); } catch (e) { /* sin desplazamiento */ }
+                }
             });
         });
         $('campo-paga-con').addEventListener('input', function (e) {
@@ -1619,8 +1916,6 @@
             guardar();
             renderVuelto(totalPesos());
         });
-
-        // Transferencia y pago online
         $('btn-copiar-datos').addEventListener('click', function (e) {
             copiarConAviso(e.currentTarget, textoDatosBanco(), '¡Copiados!');
         });
@@ -1636,21 +1931,14 @@
             $('paso2-online').classList.add('paso--activo');
         });
 
-        // Envío
-        $('form-pedido').addEventListener('submit', function (e) {
-            e.preventDefault();
-            prepararSolicitud();
+        // Paso 4 y vista posterior: copiar mensaje y «ya envié»
+        document.querySelectorAll('.js-copiar-mensaje').forEach(function (b) {
+            b.addEventListener('click', function () {
+                if (!mensajeActual) actualizarMensaje();
+                copiarConAviso(b, mensajeActual, '¡Mensaje copiado!');
+            });
         });
-        $('btn-abrir-whatsapp').addEventListener('click', alAbrirWhatsApp);
-        $('btn-copiar-mensaje').addEventListener('click', function (e) {
-            copiarConAviso(e.currentTarget, mensajeActual, '¡Mensaje copiado!');
-        });
-        $('btn-volver-editar').addEventListener('click', function () {
-            mostrarVista('formulario');
-            renderCheckout();
-            $('checkout-cuerpo').scrollTop = 0;
-            $('campo-nombre').focus();
-        });
+        $('btn-ya-envie').addEventListener('click', marcarComoEnviado);
 
         // Borrar datos
         $('btn-borrar-datos').addEventListener('click', function (e) { confirmarConDosToques(e.currentTarget, borrarDatos); });
@@ -1669,6 +1957,11 @@
     }
 
     function iniciar() {
+        // Si la página se recargó con el checkout abierto, se limpia esa marca del historial
+        try {
+            if (window.history.state && window.history.state.tpCheckout) window.history.replaceState(null, '');
+        } catch (e) { /* sin historial */ }
+
         aplicarConfiguracion();
         construirFiltros();
 

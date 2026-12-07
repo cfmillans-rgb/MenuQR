@@ -55,6 +55,9 @@ Abre la URL publicada en Chrome (Android) y en Safari (iPhone) y prueba un pedid
 Genera el QR **solo con la URL definitiva** (la de GitHub Pages o el dominio propio), nunca con una dirección local o temporal. Antes de imprimirlo, escanéalo con dos celulares distintos.
 
 ## Comportamiento importante
+- El pedido se hace en 4 pasos: **1 Pedido · 2 Datos · 3 Pago · 4 Revisar y enviar**. El botón verde del último paso abre WhatsApp con el mensaje ya escrito; el cliente solo toca Enviar.
+- En el paso de pago solo aparecen los medios bien configurados en `menu.js`, y se despliegan únicamente los datos del medio elegido.
+- En el celular, el botón «atrás» retrocede un paso dentro del pedido en vez de salir de la página.
 - El pedido se guarda solo en el navegador del cliente y se borra automáticamente después de `EXPIRACION_CARRITO_HORAS` (24 h). El cliente también puede borrarlo con «Borrar mis datos».
 - La página nunca muestra un pedido como confirmado ni un pago como recibido: eso solo ocurre cuando Tía Paola responde por WhatsApp.
 - WhatsApp no permite adjuntar archivos desde un enlace; el cliente debe adjuntar el comprobante manualmente en el chat.

@@ -54,11 +54,6 @@
 <body>
     <a class="saltar" href="#catalogo">Saltar al menú</a>
 
-    <!-- Aviso de modo de prueba (solo con ?prueba=1 y MODO_PRUEBA.ACTIVO) -->
-    <div class="banner-prueba" id="banner-prueba" role="status" hidden>
-        <p><strong>MODO PRUEBA.</strong> Transferencia y pago online con datos ficticios. No transfieras ni pagues dinero real.</p>
-    </div>
-
     <!-- Aviso de local cerrado (solo visible si TIENDA_ABIERTA es false) -->
     <div class="banner-cerrado" id="banner-cerrado" role="status" hidden>
         <p id="banner-cerrado-texto"></p>
@@ -112,6 +107,16 @@
 
     <!-- ================= CONTENIDO PRINCIPAL ================= -->
     <main class="contenedor principal" id="principal">
+
+        <!-- Cómo pedir: los 3 pasos, de un vistazo -->
+        <section class="como-pedir" aria-labelledby="t-como-pedir">
+            <h2 class="solo-lector" id="t-como-pedir">Cómo hacer tu pedido</h2>
+            <ol class="como-pedir__lista">
+                <li><span class="como-pedir__num" aria-hidden="true">1</span><span>Elige tus empanadas</span></li>
+                <li><span class="como-pedir__num" aria-hidden="true">2</span><span>Indica retiro y pago</span></li>
+                <li><span class="como-pedir__num" aria-hidden="true">3</span><span>Envía por WhatsApp y espera la confirmación</span></li>
+            </ol>
+        </section>
 
         <!-- Avisos informativos -->
         <section class="aviso-cocina" aria-label="Información de preparación">
@@ -175,7 +180,7 @@
         </div>
     </div>
 
-    <!-- ================= CHECKOUT (drawer en móvil, modal en escritorio) ================= -->
+    <!-- ================= CHECKOUT EN 4 PASOS (drawer en móvil, modal en escritorio) ================= -->
     <dialog class="checkout" id="checkout" aria-labelledby="checkout-titulo">
         <div class="checkout__panel">
             <div class="checkout__cabecera">
@@ -186,16 +191,22 @@
                 </button>
             </div>
 
-            <div class="checkout__cuerpo" id="checkout-cuerpo">
+            <!-- Indicador de avance: 1 Pedido · 2 Datos · 3 Pago · 4 Enviar -->
+            <ol class="avance" id="avance" aria-label="Pasos del pedido">
+                <li class="avance__paso" data-paso="1"><span class="avance__num" aria-hidden="true">1</span><span class="avance__texto">Pedido</span></li>
+                <li class="avance__paso" data-paso="2"><span class="avance__num" aria-hidden="true">2</span><span class="avance__texto">Datos</span></li>
+                <li class="avance__paso" data-paso="3"><span class="avance__num" aria-hidden="true">3</span><span class="avance__texto">Pago</span></li>
+                <li class="avance__paso" data-paso="4"><span class="avance__num" aria-hidden="true">4</span><span class="avance__texto">Enviar</span></li>
+            </ol>
 
-                <!-- ========== VISTA 1: FORMULARIO ========== -->
-                <form id="form-pedido" novalidate>
+            <form class="checkout__form" id="form-pedido" novalidate>
+                <div class="checkout__cuerpo" id="checkout-cuerpo">
                     <div class="alerta alerta--aviso" id="aviso-recuperado" role="status" hidden></div>
 
-                    <!-- A. Resumen editable -->
-                    <section class="bloque" aria-labelledby="t-resumen">
-                        <div class="bloque__cabecera">
-                            <h3 id="t-resumen"><span class="bloque__num">1</span> Resumen</h3>
+                    <!-- ========== PASO 1: TU PEDIDO ========== -->
+                    <section class="etapa" id="etapa-1" aria-labelledby="t-etapa-1">
+                        <div class="etapa__cabecera">
+                            <h3 class="etapa__titulo" id="t-etapa-1" tabindex="-1">Revisa tus empanadas</h3>
                             <button type="button" class="btn-enlace btn-enlace--peligro" id="btn-vaciar">Vaciar carrito</button>
                         </div>
                         <div class="confirmar" id="confirmar-vaciar" role="alertdialog" aria-labelledby="confirmar-vaciar-texto" hidden>
@@ -205,54 +216,58 @@
                                 <button type="button" class="btn btn--secundario btn--compacto" id="btn-vaciar-no">Cancelar</button>
                             </div>
                         </div>
-                        <ul class="resumen" id="lista-resumen"></ul>
+                        <div class="tarjeta-blanca" id="caja-resumen">
+                            <ul class="resumen" id="lista-resumen"></ul>
+                            <div class="resumen__total">
+                                <span>Total</span>
+                                <strong id="total-checkout">$0</strong>
+                            </div>
+                        </div>
                         <div class="carrito-vacio" id="carrito-vacio" hidden>
                             <p>Tu carrito está vacío.</p>
-                            <button type="button" class="btn btn--secundario btn--compacto" data-cerrar-checkout>Volver al menú</button>
+                            <button type="button" class="btn btn--principal btn--compacto" data-cerrar-checkout>Ver el menú</button>
                         </div>
                         <div class="alerta alerta--error" id="alerta-limites" role="alert" hidden></div>
-                        <div class="resumen__total">
-                            <span>Total</span>
-                            <strong id="total-checkout">$0</strong>
-                        </div>
-                        <button type="button" class="btn-enlace" data-cerrar-checkout>← Seguir agregando empanadas</button>
+                        <p class="nota">¿Quieres agregar más? Toca «Agregar más»: tu pedido se mantiene.</p>
                     </section>
 
-                    <!-- B. Datos del pedido -->
-                    <section class="bloque" aria-labelledby="t-datos">
-                        <h3 id="t-datos"><span class="bloque__num">2</span> Datos de retiro</h3>
+                    <!-- ========== PASO 2: TUS DATOS ========== -->
+                    <section class="etapa" id="etapa-2" aria-labelledby="t-etapa-2" hidden>
+                        <h3 class="etapa__titulo" id="t-etapa-2" tabindex="-1">¿Quién retira y cuándo?</h3>
 
-                        <div class="campo">
-                            <label for="campo-nombre">Nombre de quien retira <span class="campo__req">(obligatorio)</span></label>
-                            <input type="text" id="campo-nombre" name="nombre" autocomplete="given-name" maxlength="60" required aria-describedby="error-nombre">
-                            <p class="campo__error" id="error-nombre" hidden></p>
+                        <div class="tarjeta-blanca">
+                            <div class="campo">
+                                <label for="campo-nombre">Nombre de quien retira <span class="campo__req">(obligatorio)</span></label>
+                                <input type="text" id="campo-nombre" name="nombre" autocomplete="given-name" maxlength="60" required aria-describedby="error-nombre" enterkeyhint="next">
+                                <p class="campo__error" id="error-nombre" hidden></p>
+                            </div>
+
+                            <fieldset class="campo" id="grupo-retiro" aria-describedby="error-retiro">
+                                <legend id="legend-retiro">¿Cuándo retiras?</legend>
+                                <div class="opciones-retiro" id="opciones-retiro">
+                                    <label class="opcion-chip">
+                                        <input type="radio" name="retiro" value="asap">
+                                        <span>Lo antes posible</span>
+                                    </label>
+                                    <label class="opcion-chip">
+                                        <input type="radio" name="retiro" value="programado">
+                                        <span>Indicar fecha y hora</span>
+                                    </label>
+                                </div>
+                                <p class="alerta alerta--aviso" id="nota-reserva" hidden></p>
+                                <div class="fila-2" id="campos-fecha" hidden>
+                                    <div class="campo campo--interno">
+                                        <label for="campo-fecha">Fecha</label>
+                                        <input type="date" id="campo-fecha">
+                                    </div>
+                                    <div class="campo campo--interno">
+                                        <label for="campo-hora">Hora</label>
+                                        <input type="time" id="campo-hora" step="900">
+                                    </div>
+                                </div>
+                                <p class="campo__error" id="error-retiro" hidden></p>
+                            </fieldset>
                         </div>
-
-                        <fieldset class="campo" id="grupo-retiro" aria-describedby="error-retiro">
-                            <legend id="legend-retiro">¿Cuándo retiras?</legend>
-                            <div class="opciones-retiro" id="opciones-retiro">
-                                <label class="opcion-chip">
-                                    <input type="radio" name="retiro" value="asap">
-                                    <span>Lo antes posible</span>
-                                </label>
-                                <label class="opcion-chip">
-                                    <input type="radio" name="retiro" value="programado">
-                                    <span>Indicar fecha y hora</span>
-                                </label>
-                            </div>
-                            <p class="alerta alerta--aviso" id="nota-reserva" hidden></p>
-                            <div class="fila-2" id="campos-fecha" hidden>
-                                <div class="campo campo--interno">
-                                    <label for="campo-fecha">Fecha</label>
-                                    <input type="date" id="campo-fecha">
-                                </div>
-                                <div class="campo campo--interno">
-                                    <label for="campo-hora">Hora</label>
-                                    <input type="time" id="campo-hora" step="900">
-                                </div>
-                            </div>
-                            <p class="campo__error" id="error-retiro" hidden></p>
-                        </fieldset>
 
                         <div class="direccion-retiro">
                             <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><path fill="currentColor" d="M12 2a7 7 0 0 0-7 7c0 5.2 7 13 7 13s7-7.8 7-13a7 7 0 0 0-7-7zm0 9.5A2.5 2.5 0 1 1 12 6.5a2.5 2.5 0 0 1 0 5z"/></svg>
@@ -264,7 +279,6 @@
 
                         <p class="nota" id="tiempo-prep"></p>
 
-                        <!-- C. Notas -->
                         <div class="campo">
                             <label for="campo-notas">Notas <span class="campo__opcional">(opcional)</span></label>
                             <div class="sugerencias" aria-label="Sugerencias de notas">
@@ -275,186 +289,196 @@
                         </div>
                     </section>
 
-                    <!-- Medios de pago -->
-                    <section class="bloque" aria-labelledby="t-pago">
-                        <h3 id="t-pago"><span class="bloque__num">3</span> ¿Cómo vas a pagar?</h3>
+                    <!-- ========== PASO 3: CÓMO QUIERES PAGAR ========== -->
+                    <section class="etapa" id="etapa-3" aria-labelledby="t-etapa-3" hidden>
+                        <h3 class="etapa__titulo" id="t-etapa-3" tabindex="-1">¿Cómo quieres pagar?</h3>
+                        <p class="etapa__bajada">Total a pagar: <strong id="total-etapa-3">$0</strong></p>
 
                         <fieldset class="metodos" aria-describedby="error-pago">
                             <legend class="solo-lector">Medio de pago</legend>
-                            <label class="metodo" data-metodo="tienda">
-                                <input type="radio" name="pago" value="tienda">
-                                <span class="metodo__texto">
-                                    <span class="metodo__titulo">Pago en tienda</span>
-                                    <span class="metodo__desc">Efectivo o tarjeta al retirar</span>
-                                    <span class="metodo__motivo" id="motivo-tienda"></span>
-                                </span>
-                            </label>
-                            <label class="metodo" data-metodo="transferencia">
-                                <input type="radio" name="pago" value="transferencia">
-                                <span class="metodo__texto">
-                                    <span class="metodo__titulo">Transferencia bancaria</span>
-                                    <span class="metodo__desc">Envías el comprobante por WhatsApp</span>
-                                    <span class="metodo__motivo" id="motivo-transferencia"></span>
-                                </span>
-                            </label>
-                            <label class="metodo" data-metodo="online">
-                                <input type="radio" name="pago" value="online">
-                                <span class="metodo__texto">
-                                    <span class="metodo__titulo">Pagar con tarjeta online</span>
-                                    <span class="metodo__desc">Link de pago seguro</span>
-                                    <span class="metodo__motivo" id="motivo-online"></span>
-                                </span>
-                            </label>
+
+                            <p class="metodos__grupo" id="grupo-al-retirar">Pagas al retirar</p>
+
+                            <!-- OPCIÓN A: pago en tienda, efectivo -->
+                            <div class="metodo-item" data-metodo="efectivo">
+                                <label class="metodo">
+                                    <input type="radio" name="pago" value="efectivo">
+                                    <span class="metodo__texto">
+                                        <span class="metodo__titulo">Efectivo</span>
+                                        <span class="metodo__desc">Pagas en el local cuando retiras</span>
+                                        <span class="metodo__motivo" id="motivo-efectivo"></span>
+                                    </span>
+                                </label>
+                                <div class="panel-pago" id="panel-efectivo" hidden>
+                                    <div class="campo">
+                                        <label for="campo-paga-con">¿Con cuánto pagas? <span class="campo__opcional">(opcional, déjalo vacío si pagas justo)</span></label>
+                                        <div class="input-pesos">
+                                            <span aria-hidden="true">$</span>
+                                            <input type="text" id="campo-paga-con" inputmode="numeric" autocomplete="off" maxlength="9" placeholder="10000" aria-describedby="error-paga-con" enterkeyhint="next">
+                                        </div>
+                                        <p class="campo__error" id="error-paga-con" hidden></p>
+                                    </div>
+                                    <dl class="calculo" id="calculo-vuelto">
+                                        <div><dt>Total</dt><dd id="calc-total"></dd></div>
+                                        <div><dt>Paga con</dt><dd id="calc-paga"></dd></div>
+                                        <div class="calculo__vuelto"><dt>Vuelto estimado</dt><dd id="calc-vuelto"></dd></div>
+                                    </dl>
+                                    <p class="nota">El pago se realiza al retirar las empanadas.</p>
+                                </div>
+                            </div>
+
+                            <!-- OPCIÓN A: pago en tienda, tarjeta en el local -->
+                            <div class="metodo-item" data-metodo="tarjeta_local">
+                                <label class="metodo">
+                                    <input type="radio" name="pago" value="tarjeta_local">
+                                    <span class="metodo__texto">
+                                        <span class="metodo__titulo">Tarjeta en el local</span>
+                                        <span class="metodo__desc">Débito o crédito cuando retiras</span>
+                                        <span class="metodo__motivo" id="motivo-tarjeta_local"></span>
+                                    </span>
+                                </label>
+                                <div class="panel-pago" id="panel-tarjeta_local" hidden>
+                                    <p class="nota">Pagas con tarjeta al retirar. No necesitas ingresar más datos.</p>
+                                </div>
+                            </div>
+
+                            <p class="metodos__grupo" id="grupo-ahora">Pagas ahora y envías el comprobante</p>
+
+                            <!-- OPCIÓN B: transferencia -->
+                            <div class="metodo-item" data-metodo="transferencia">
+                                <label class="metodo">
+                                    <input type="radio" name="pago" value="transferencia">
+                                    <span class="metodo__texto">
+                                        <span class="metodo__titulo">Transferencia bancaria</span>
+                                        <span class="metodo__desc">Te mostramos los datos para transferir</span>
+                                        <span class="metodo__motivo" id="motivo-transferencia"></span>
+                                    </span>
+                                </label>
+                                <div class="panel-pago" id="panel-transferencia" hidden>
+                                    <div class="tarjeta-banco">
+                                        <dl id="datos-transferencia"></dl>
+                                        <button type="button" class="btn btn--secundario btn--compacto" id="btn-copiar-datos">Copiar datos</button>
+                                    </div>
+                                    <p class="nota nota--destacada">Realiza la transferencia por <span class="js-total">$0</span> y adjunta el comprobante al enviar tu pedido por WhatsApp.</p>
+                                </div>
+                            </div>
+
+                            <!-- OPCIÓN C: tarjeta online (link de pago) -->
+                            <div class="metodo-item" data-metodo="online">
+                                <label class="metodo">
+                                    <input type="radio" name="pago" value="online">
+                                    <span class="metodo__texto">
+                                        <span class="metodo__titulo">Tarjeta online</span>
+                                        <span class="metodo__desc">Pagas con un link de pago seguro</span>
+                                        <span class="metodo__motivo" id="motivo-online"></span>
+                                    </span>
+                                </label>
+                                <div class="panel-pago" id="panel-online" hidden>
+                                    <ol class="pasos-online">
+                                        <li class="paso" id="paso1-online">
+                                            <p class="paso__titulo">1 · Paga el total</p>
+                                            <p class="monto-grande" id="online-total"></p>
+                                            <div class="paso__acciones">
+                                                <button type="button" class="btn btn--secundario" id="btn-copiar-monto">Copiar monto</button>
+                                                <a class="btn btn--principal" id="link-pagar" target="_blank" rel="noopener noreferrer">Ir a pagar con tarjeta</a>
+                                            </div>
+                                            <p class="nota">El monto se copia sin puntos ni signo peso, listo para pegarlo en la página de pago.</p>
+                                        </li>
+                                        <li class="paso paso--aviso" id="paso2-online">
+                                            <p class="paso__titulo">2 · Vuelve a esta pestaña</p>
+                                            <p>Después de pagar, vuelve a esta pestaña, toca «Revisar y enviar» y luego el botón verde para enviar tu pedido por WhatsApp junto al comprobante.</p>
+                                            <p class="nota">Esta página no recibe ni verifica pagos: tendrás que adjuntar tú la foto o captura del comprobante en el chat.</p>
+                                        </li>
+                                    </ol>
+                                </div>
+                            </div>
                         </fieldset>
                         <p class="campo__error" id="error-pago" hidden></p>
                         <div class="alerta alerta--aviso" id="aviso-limite-tienda" hidden></div>
-
-                        <!-- OPCIÓN A: Pago en tienda -->
-                        <div class="panel-pago" id="panel-tienda" hidden>
-                            <fieldset class="campo">
-                                <legend>¿Cómo pagarás en el local?</legend>
-                                <div class="opciones-retiro">
-                                    <label class="opcion-chip">
-                                        <input type="radio" name="pagoTienda" value="efectivo">
-                                        <span>Efectivo</span>
-                                    </label>
-                                    <label class="opcion-chip">
-                                        <input type="radio" name="pagoTienda" value="tarjeta">
-                                        <span>Tarjeta en el local</span>
-                                    </label>
-                                </div>
-                                <p class="campo__error" id="error-pago-tienda" hidden></p>
-                            </fieldset>
-                            <div id="panel-efectivo" hidden>
-                                <div class="campo">
-                                    <label for="campo-paga-con">¿Con cuánto pagas? <span class="campo__opcional">(opcional, déjalo vacío si pagas justo)</span></label>
-                                    <div class="input-pesos">
-                                        <span aria-hidden="true">$</span>
-                                        <input type="text" id="campo-paga-con" inputmode="numeric" autocomplete="off" maxlength="9" placeholder="10000" aria-describedby="error-paga-con">
-                                    </div>
-                                    <p class="campo__error" id="error-paga-con" hidden></p>
-                                </div>
-                                <dl class="calculo" id="calculo-vuelto">
-                                    <div><dt>Total</dt><dd id="calc-total"></dd></div>
-                                    <div><dt>Paga con</dt><dd id="calc-paga"></dd></div>
-                                    <div class="calculo__vuelto"><dt>Vuelto estimado</dt><dd id="calc-vuelto"></dd></div>
-                                </dl>
-                            </div>
-                            <p class="nota" id="nota-tarjeta-local" hidden>Pagas con tarjeta al retirar. No necesitas ingresar más datos.</p>
-                        </div>
-
-                        <!-- OPCIÓN B: Transferencia -->
-                        <div class="panel-pago" id="panel-transferencia" hidden>
-                            <p class="demo-banco__aviso" id="aviso-prueba-transferencia" hidden>DATOS DE PRUEBA. NO REALIZAR TRANSFERENCIAS</p>
-                            <div class="tarjeta-banco">
-                                <dl id="datos-transferencia"></dl>
-                                <button type="button" class="btn btn--secundario btn--compacto" id="btn-copiar-datos">Copiar datos</button>
-                            </div>
-                            <p class="nota nota--destacada">Realiza la transferencia y adjunta el comprobante al enviar tu pedido por WhatsApp.</p>
-                        </div>
-
-                        <!-- Datos de transferencia de prueba (solo informativo, nunca seleccionable) -->
-                        <details class="demo-banco" id="demo-transferencia" hidden>
-                            <summary>Ver datos de transferencia (de prueba)</summary>
-                            <p class="demo-banco__aviso" role="note">DATOS DE PRUEBA. NO REALIZAR TRANSFERENCIAS</p>
-                            <div class="tarjeta-banco tarjeta-banco--demo">
-                                <dl id="datos-demo"></dl>
-                            </div>
-                            <p class="nota">Datos de prueba. No realizar transferencias. Esta opción se habilitará cuando el local publique sus datos definitivos.</p>
-                        </details>
-
-                        <!-- OPCIÓN C: Tarjeta online -->
-                        <div class="panel-pago" id="panel-online" hidden>
-                            <ol class="pasos-online">
-                                <li class="paso" id="paso1-online">
-                                    <p class="paso__titulo">Paso 1 · Prepara el pago</p>
-                                    <p class="monto-grande" id="online-total"></p>
-                                    <div class="paso__acciones">
-                                        <button type="button" class="btn btn--secundario" id="btn-copiar-monto">Copiar monto</button>
-                                        <a class="btn btn--principal" id="link-pagar" target="_blank" rel="noopener noreferrer">Ir a pagar con tarjeta</a>
-                                    </div>
-                                    <p class="nota">Pega el monto en la página de pago. Se copia sin puntos ni signo peso.</p>
-                                    <p class="demo-banco__aviso" id="aviso-prueba-online" hidden>ENLACE DE PRUEBA. NO SE REALIZA NINGÚN COBRO</p>
-                                </li>
-                                <li class="paso paso--aviso" id="paso2-online">
-                                    <p class="paso__titulo">Paso 2 · Vuelve y envía tu comprobante</p>
-                                    <p>Después de pagar, vuelve a esta pestaña y toca el botón verde para enviar tu pedido por WhatsApp junto al comprobante.</p>
-                                    <p class="nota">Esta página no recibe ni verifica pagos. Tendrás que adjuntar tú mismo la foto o captura del comprobante en el chat de WhatsApp.</p>
-                                </li>
-                            </ol>
-                        </div>
-
+                        <div id="contenedor-demo-transferencia"></div>
                         <p class="nota">Los pagos quedan sujetos a verificación manual por el local.</p>
                     </section>
 
-                    <div class="alerta alerta--confirmacion">
-                        <p id="texto-confirmacion">Tu pedido está sujeto a confirmación del local. La disponibilidad, el tiempo de preparación y los pagos serán verificados por WhatsApp.</p>
+                    <!-- ========== PASO 4: REVISAR Y ENVIAR ========== -->
+                    <section class="etapa" id="etapa-4" aria-labelledby="t-etapa-4" hidden>
+                        <h3 class="etapa__titulo" id="t-etapa-4" tabindex="-1">Revisa y envía tu pedido</h3>
+                        <p class="etapa__bajada">Solicitud preparada. Revisa tu pedido y continúa por WhatsApp.</p>
+
+                        <div class="revision" id="revision"></div>
+
+                        <div class="alerta alerta--confirmacion">
+                            <p id="texto-confirmacion">Tu pedido está sujeto a confirmación del local. La disponibilidad, el tiempo de preparación y los pagos serán verificados por WhatsApp.</p>
+                        </div>
+
+                        <div class="alerta alerta--aviso" id="recordatorio-comprobante" hidden>
+                            <strong>No olvides el comprobante.</strong> WhatsApp no permite adjuntarlo automáticamente: después de enviar el mensaje, adjunta tú la foto o captura en el mismo chat.
+                        </div>
+
+                        <div class="como-sigue">
+                            <p><strong>¿Qué pasa ahora?</strong> Al tocar el botón verde se abrirá WhatsApp con tu pedido ya escrito. Ahí solo tienes que tocar <strong>Enviar ➤</strong>.</p>
+                        </div>
+
+                        <details class="detalle-mensaje">
+                            <summary>Ver el mensaje que se enviará</summary>
+                            <pre class="mensaje-preview" id="mensaje-preview" tabindex="0" aria-label="Mensaje del pedido"></pre>
+                        </details>
+
+                        <p class="fallback-wa">¿No tienes WhatsApp en este dispositivo? <button type="button" class="btn-enlace js-copiar-mensaje">Copiar mensaje completo</button> y envíalo al <strong class="numero-visible">+56 9 8367 8078</strong>.</p>
+
+                        <p class="privacidad">
+                            Tus datos se guardan solo en este navegador para que no pierdas tu pedido, y se borran automáticamente después de <span class="horas-expiracion">24</span> horas.
+                            <button type="button" class="btn-enlace" id="btn-borrar-datos-checkout">Borrar mis datos</button>
+                        </p>
+                    </section>
+
+                    <!-- ========== DESPUÉS DE ABRIR WHATSAPP ========== -->
+                    <section class="etapa" id="etapa-enviado" aria-labelledby="t-etapa-enviado" hidden>
+                        <div class="estado-envio" role="status">
+                            <p class="estado-envio__etiqueta">Falta tocar Enviar en WhatsApp</p>
+                            <h3 class="etapa__titulo" id="t-etapa-enviado" tabindex="-1">Se abrió el enlace para continuar tu pedido</h3>
+                            <p>Recuerda enviar el mensaje y esperar la confirmación del local.</p>
+                        </div>
+
+                        <ol class="pasos-envio" aria-label="Lo que falta para completar tu pedido">
+                            <li class="paso-envio paso-envio--hecho">
+                                <span class="paso-envio__num" aria-hidden="true">✓</span>
+                                <span>Abriste WhatsApp con tu pedido <strong id="codigo-envio"></strong>.</span>
+                            </li>
+                            <li class="paso-envio paso-envio--actual">
+                                <span class="paso-envio__num" aria-hidden="true">2</span>
+                                <span>En WhatsApp, toca <strong>Enviar ➤</strong>. Tu pedido solo nos llega cuando envías el mensaje.</span>
+                            </li>
+                            <li class="paso-envio" id="paso-envio-comprobante" hidden>
+                                <span class="paso-envio__num" aria-hidden="true">3</span>
+                                <span><strong>Adjunta el comprobante</strong> (foto o captura) en el mismo chat.</span>
+                            </li>
+                            <li class="paso-envio paso-envio--final">
+                                <span class="paso-envio__num" aria-hidden="true">✓</span>
+                                <span>Espera la respuesta de Tía Paola. El pedido solo queda confirmado cuando te respondan por WhatsApp.</span>
+                            </li>
+                        </ol>
+
+                        <p class="fallback-wa"><strong>¿No se abrió WhatsApp?</strong> <button type="button" class="btn-enlace js-copiar-mensaje">Copiar mensaje completo</button> y envíalo al <strong class="numero-visible">+56 9 8367 8078</strong>.</p>
+
+                        <p class="nota">El código del pedido sirve para identificar tu solicitud, pero no reserva productos ni confirma el pedido.</p>
+
+                        <button type="button" class="btn btn--secundario btn--bloque" id="btn-ya-envie">Ya envié mi pedido · vaciar carrito</button>
+                    </section>
+                </div>
+
+                <!-- Pie fijo con los botones de cada paso -->
+                <div class="checkout__pie" id="checkout-pie">
+                    <p class="checkout__total">Total del pedido <strong id="total-pie">$0</strong></p>
+                    <div class="checkout__acciones">
+                        <button type="button" class="btn btn--secundario btn--atras" id="btn-atras">‹ Atrás</button>
+                        <button type="submit" class="btn btn--principal btn--avanzar" id="btn-continuar">Continuar</button>
+                        <a class="btn btn--whatsapp btn--avanzar" id="btn-enviar-whatsapp" target="_blank" rel="noopener noreferrer" hidden>
+                            <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" focusable="false"><path fill="currentColor" d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm0 18.2c-1.5 0-3-.4-4.2-1.2l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2zm4.5-6.1c-.2-.1-1.5-.7-1.7-.8-.2-.1-.4-.1-.6.1l-.8 1c-.1.2-.3.2-.5.1a6.7 6.7 0 0 1-3.3-2.9c-.3-.4.2-.4.7-1.4.1-.2 0-.3 0-.4l-.8-1.8c-.2-.5-.4-.4-.6-.4h-.5a1 1 0 0 0-.7.3 2.9 2.9 0 0 0-.9 2.2c0 1.3.9 2.5 1 2.7.1.2 1.8 2.8 4.4 3.9 1.6.7 2.3.8 3.1.6.5-.1 1.5-.6 1.7-1.2.2-.6.2-1.1.2-1.2-.1-.2-.3-.3-.6-.4z"/></svg>
+                            <span id="btn-enviar-texto">Enviar pedido por WhatsApp</span>
+                        </a>
                     </div>
-
-                    <div class="alerta alerta--error" id="error-general" role="alert" hidden></div>
-
-                    <button type="submit" class="btn btn--whatsapp btn--bloque" id="btn-enviar">
-                        <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" focusable="false"><path fill="currentColor" d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm0 18.2c-1.5 0-3-.4-4.2-1.2l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2zm4.5-6.1c-.2-.1-1.5-.7-1.7-.8-.2-.1-.4-.1-.6.1l-.8 1c-.1.2-.3.2-.5.1a6.7 6.7 0 0 1-3.3-2.9c-.3-.4.2-.4.7-1.4.1-.2 0-.3 0-.4l-.8-1.8c-.2-.5-.4-.4-.6-.4h-.5a1 1 0 0 0-.7.3 2.9 2.9 0 0 0-.9 2.2c0 1.3.9 2.5 1 2.7.1.2 1.8 2.8 4.4 3.9 1.6.7 2.3.8 3.1.6.5-.1 1.5-.6 1.7-1.2.2-.6.2-1.1.2-1.2-.1-.2-.3-.3-.6-.4z"/></svg>
-                        <span id="btn-enviar-texto">Enviar pedido por WhatsApp</span>
-                    </button>
-
-                    <p class="ayuda-envio">En el siguiente paso abrirás WhatsApp con tu pedido ya escrito y solo tendrás que tocar <strong>Enviar</strong>.</p>
-
-                    <p class="privacidad">
-                        Tus datos se guardan solo en este navegador para que no pierdas tu pedido, y se borran automáticamente después de <span id="horas-expiracion">24</span> horas.
-                        <button type="button" class="btn-enlace" id="btn-borrar-datos-checkout">Borrar mis datos</button>
-                    </p>
-                </form>
-
-                <!-- ========== VISTA 2: ÚLTIMO PASO, ENVIAR POR WHATSAPP ========== -->
-                <section class="vista-envio" id="vista-envio" aria-labelledby="t-envio" hidden>
-                    <div class="estado-envio" id="estado-envio" role="status">
-                        <p class="estado-envio__etiqueta" id="estado-envio-etiqueta">Último paso · tu pedido aún no se envía</p>
-                        <h3 id="t-envio" tabindex="-1">¡Casi listo! Falta enviar tu pedido</h3>
-                        <p id="estado-envio-texto">Solicitud preparada. Revisa tu pedido y continúa por WhatsApp.</p>
-                    </div>
-
-                    <!-- Pasos claros de lo que falta hacer -->
-                    <ol class="pasos-envio" aria-label="Cómo enviar tu pedido">
-                        <li class="paso-envio paso-envio--actual" id="paso-envio-1">
-                            <span class="paso-envio__num" aria-hidden="true">1</span>
-                            <span>Toca el botón verde <strong>«Abrir WhatsApp con mi pedido»</strong>. El mensaje ya va escrito.</span>
-                        </li>
-                        <li class="paso-envio" id="paso-envio-2">
-                            <span class="paso-envio__num" aria-hidden="true">2</span>
-                            <span>En WhatsApp, toca <strong>Enviar ➤</strong>. Tu pedido solo nos llega cuando envías el mensaje.</span>
-                        </li>
-                        <li class="paso-envio" id="recordatorio-comprobante" hidden>
-                            <span class="paso-envio__num" aria-hidden="true">3</span>
-                            <span><strong>Adjunta el comprobante</strong> (foto o captura) en el mismo chat. WhatsApp no lo adjunta automáticamente.</span>
-                        </li>
-                        <li class="paso-envio paso-envio--final">
-                            <span class="paso-envio__num" aria-hidden="true">✓</span>
-                            <span>Espera la confirmación de Tía Paola por WhatsApp.</span>
-                        </li>
-                    </ol>
-
-                    <a class="btn btn--whatsapp btn--bloque btn--destacado" id="btn-abrir-whatsapp" target="_blank" rel="noopener noreferrer">
-                        <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" focusable="false"><path fill="currentColor" d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm0 18.2c-1.5 0-3-.4-4.2-1.2l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2zm4.5-6.1c-.2-.1-1.5-.7-1.7-.8-.2-.1-.4-.1-.6.1l-.8 1c-.1.2-.3.2-.5.1a6.7 6.7 0 0 1-3.3-2.9c-.3-.4.2-.4.7-1.4.1-.2 0-.3 0-.4l-.8-1.8c-.2-.5-.4-.4-.6-.4h-.5a1 1 0 0 0-.7.3 2.9 2.9 0 0 0-.9 2.2c0 1.3.9 2.5 1 2.7.1.2 1.8 2.8 4.4 3.9 1.6.7 2.3.8 3.1.6.5-.1 1.5-.6 1.7-1.2.2-.6.2-1.1.2-1.2-.1-.2-.3-.3-.6-.4z"/></svg>
-                        <span id="btn-abrir-whatsapp-texto">Abrir WhatsApp con mi pedido</span>
-                    </a>
-
-                    <details class="detalle-mensaje">
-                        <summary>Ver el mensaje que se enviará</summary>
-                        <pre class="mensaje-preview" id="mensaje-preview" tabindex="0" aria-label="Mensaje del pedido"></pre>
-                    </details>
-
-                    <button type="button" class="btn btn--secundario btn--bloque" id="btn-copiar-mensaje">Copiar mensaje completo</button>
-
-                    <div class="fallback-wa">
-                        <p><strong>¿No se abrió WhatsApp?</strong> Copia el mensaje y envíalo manualmente al <strong id="numero-visible"></strong>.</p>
-                    </div>
-
-                    <p class="nota">Tu pedido solo queda confirmado cuando Tía Paola te responda por WhatsApp. El código <strong id="codigo-envio"></strong> sirve para identificar tu solicitud, pero no reserva productos.</p>
-
-                    <button type="button" class="btn-enlace" id="btn-volver-editar">← Volver a editar el pedido</button>
-                </section>
-            </div>
+                </div>
+            </form>
         </div>
     </dialog>
 

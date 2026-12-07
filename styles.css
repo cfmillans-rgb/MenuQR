@@ -586,6 +586,41 @@ a.btn[aria-disabled="true"] { pointer-events: none; }
     color: var(--texto-suave);
 }
 
+/* Cómo pedir: 3 pasos */
+.como-pedir { margin-bottom: 16px; }
+.como-pedir__lista {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 8px;
+}
+.como-pedir__lista li {
+    display: grid;
+    justify-items: center;
+    align-content: start;
+    gap: 6px;
+    padding: 12px 6px;
+    border: 1.5px solid var(--borde);
+    border-radius: var(--radio-sm);
+    background: var(--blanco);
+    font-size: .8rem;
+    font-weight: 700;
+    line-height: 1.3;
+    text-align: center;
+}
+.como-pedir__num {
+    display: grid;
+    place-items: center;
+    width: 28px; height: 28px;
+    border-radius: 50%;
+    background: var(--burdeo);
+    color: var(--blanco);
+    font-weight: 800;
+    font-size: .9rem;
+}
+
 /* Información de retiro */
 .info-retiro {
     display: grid;
@@ -638,7 +673,7 @@ a.btn[aria-disabled="true"] { pointer-events: none; }
 
 @keyframes barra-entra { from { transform: translateY(100%); } to { transform: translateY(0); } }
 
-/* ---------- 10. Checkout ---------- */
+/* ---------- 10. Checkout en 4 pasos ---------- */
 .checkout {
     width: 100%;
     height: 100%;
@@ -662,17 +697,18 @@ a.btn[aria-disabled="true"] { pointer-events: none; }
     background: rgba(41, 35, 42, .55);
 }
 
-/* Móvil: drawer que sube desde abajo */
+/* Móvil: drawer que sube desde abajo. Altura fija para que el pie no salte entre pasos. */
 .checkout__panel {
     position: absolute;
     left: 0; right: 0; bottom: 0;
     display: flex;
     flex-direction: column;
-    max-height: 94vh;
-    max-height: 94dvh;
+    height: 92vh;
+    height: 92dvh;
     background: var(--crema);
     border-radius: 22px 22px 0 0;
     box-shadow: var(--sombra-fuerte);
+    overflow: hidden;
     animation: drawer-sube .3s cubic-bezier(.2, .8, .2, 1);
 }
 
@@ -682,8 +718,7 @@ a.btn[aria-disabled="true"] { pointer-events: none; }
     align-items: center;
     justify-content: space-between;
     gap: 12px;
-    padding: 18px 16px 12px;
-    border-bottom: 1px solid var(--borde);
+    padding: 18px 16px 4px;
 }
 .checkout__cabecera h2 {
     font-family: var(--fuente-titulos);
@@ -702,15 +737,104 @@ a.btn[aria-disabled="true"] { pointer-events: none; }
     background: var(--borde);
 }
 
+/* Indicador de avance 1-2-3-4 */
+.avance {
+    list-style: none;
+    margin: 0;
+    padding: 6px 12px 12px;
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    border-bottom: 1px solid var(--borde);
+}
+.avance__paso {
+    position: relative;
+    display: grid;
+    justify-items: center;
+    gap: 4px;
+    font-size: .76rem;
+    font-weight: 700;
+    color: var(--texto-suave);
+    text-align: center;
+}
+/* Línea que une cada paso con el anterior */
+.avance__paso::before {
+    content: "";
+    position: absolute;
+    top: 13px;
+    right: 50%;
+    width: 100%;
+    height: 3px;
+    background: var(--borde);
+    z-index: 0;
+}
+.avance__paso:first-child::before { display: none; }
+.avance__num {
+    position: relative;
+    z-index: 1; /* el círculo queda sobre la línea */
+    display: grid;
+    place-items: center;
+    width: 28px; height: 28px;
+    border: 2px solid var(--borde);
+    border-radius: 50%;
+    background: var(--blanco);
+    color: var(--texto-suave);
+    font-weight: 800;
+    font-size: .85rem;
+}
+.avance__paso--hecho::before,
+.avance__paso--actual::before { background: var(--burdeo); }
+.avance__paso--hecho .avance__num { border-color: var(--burdeo); background: var(--burdeo-suave); color: var(--burdeo); }
+.avance__paso--actual { color: var(--burdeo); }
+.avance__paso--actual .avance__num {
+    border-color: var(--burdeo);
+    background: var(--burdeo);
+    color: var(--blanco);
+    box-shadow: 0 0 0 4px rgba(143, 24, 56, .15);
+}
+
+.checkout__form {
+    flex: 1;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+}
+
 .checkout__cuerpo {
     flex: 1;
+    min-height: 0;
     overflow-y: auto;
     overscroll-behavior: contain;
     -webkit-overflow-scrolling: touch;
-    padding: 16px 16px calc(28px + var(--seguro-abajo));
+    padding: 18px 16px 24px;
 }
 
-#form-pedido, .vista-envio { display: grid; gap: 16px; }
+/* Pie fijo con los botones del paso */
+.checkout__pie {
+    flex: none;
+    display: grid;
+    gap: 8px;
+    padding: 10px 16px calc(12px + var(--seguro-abajo));
+    background: var(--blanco);
+    border-top: 1px solid var(--borde);
+    box-shadow: 0 -4px 16px rgba(41, 35, 42, .08);
+}
+.checkout__total {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    font-size: .88rem;
+    font-weight: 700;
+    color: var(--texto-suave);
+}
+.checkout__total strong {
+    font-family: var(--fuente-titulos);
+    font-weight: 600;
+    font-size: 1.3rem;
+    color: var(--burdeo);
+}
+.checkout__acciones { display: flex; gap: 10px; }
+.btn--atras { flex: none; padding-inline: 16px; }
+.btn--avanzar { flex: 1; min-height: 52px; }
 
 @keyframes drawer-sube { from { transform: translateY(100%); } to { transform: translateY(0); } }
 @keyframes modal-aparece { from { opacity: 0; transform: translate(-50%, -46%); } to { opacity: 1; transform: translate(-50%, -50%); } }
@@ -721,44 +845,35 @@ a.btn[aria-disabled="true"] { pointer-events: none; }
         top: 50%; left: 50%;
         right: auto; bottom: auto;
         width: min(640px, 92vw);
-        max-height: 90vh;
+        height: min(780px, 90vh);
         border-radius: 22px;
         transform: translate(-50%, -50%);
         animation: modal-aparece .22s ease-out;
     }
     .checkout__asa { display: none; }
-    .checkout__cabecera { padding: 18px 22px; }
-    .checkout__cuerpo { padding: 20px 22px 26px; }
+    .checkout__cabecera { padding: 18px 22px 4px; }
+    .avance { padding-inline: 22px; }
+    .checkout__cuerpo { padding: 20px 22px 24px; }
+    .checkout__pie { padding: 12px 22px 16px; }
 }
 
-/* Bloques del checkout */
-.bloque {
+/* Cada paso */
+.etapa { display: grid; gap: 14px; }
+.etapa__cabecera { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.etapa__titulo { font-size: 1.25rem; font-weight: 800; outline: none; }
+.etapa__bajada { margin-top: -8px; color: var(--texto-suave); }
+.etapa__bajada strong { color: var(--burdeo); }
+
+.tarjeta-blanca {
     display: grid;
-    gap: 12px;
+    gap: 14px;
     padding: 16px;
     border: 1.5px solid var(--borde);
     border-radius: var(--radio);
     background: var(--blanco);
 }
-.bloque h3 {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    font-size: 1.1rem;
-    font-weight: 800;
-}
-.bloque__num {
-    display: inline-grid;
-    place-items: center;
-    width: 28px; height: 28px;
-    border-radius: 50%;
-    background: var(--burdeo);
-    color: var(--blanco);
-    font-size: .9rem;
-}
-.bloque__cabecera { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
 
-/* Resumen editable */
+/* Paso 1: resumen editable */
 .resumen { list-style: none; margin: 0; padding: 0; display: grid; }
 .linea {
     display: grid;
@@ -779,7 +894,6 @@ a.btn[aria-disabled="true"] { pointer-events: none; }
     display: flex;
     align-items: baseline;
     justify-content: space-between;
-    padding-top: 4px;
     font-weight: 800;
     font-size: 1.1rem;
 }
@@ -800,7 +914,14 @@ a.btn[aria-disabled="true"] { pointer-events: none; }
 }
 .confirmar__acciones { display: flex; flex-wrap: wrap; gap: 8px; }
 
-.carrito-vacio { display: grid; justify-items: start; gap: 8px; color: var(--texto-suave); }
+.carrito-vacio {
+    display: grid;
+    justify-items: center;
+    gap: 12px;
+    padding: 28px 16px;
+    text-align: center;
+    color: var(--texto-suave);
+}
 
 /* Campos de formulario */
 .campo { display: grid; gap: 6px; margin: 0; padding: 0; border: 0; min-width: 0; }
@@ -833,7 +954,18 @@ a.btn[aria-disabled="true"] { pointer-events: none; }
 
 .input-pesos { display: flex; align-items: center; gap: 6px; padding-block: 0; }
 .input-pesos span { font-weight: 800; color: var(--texto-suave); }
-.input-pesos input { flex: 1; min-width: 0; min-height: 44px; border: 0; padding: 0; background: transparent; outline: none; }
+/* El campo interno no lleva borde propio: el borde es el de la caja .input-pesos */
+.campo .input-pesos input[type="text"] {
+    flex: 1;
+    width: auto;
+    min-width: 0;
+    min-height: 44px;
+    border: 0;
+    padding: 0;
+    background: transparent;
+    box-shadow: none;
+    outline: none;
+}
 
 .fila-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 10px; }
 
@@ -888,8 +1020,18 @@ a.btn[aria-disabled="true"] { pointer-events: none; }
 .nota { font-size: .9rem; color: var(--texto-suave); }
 .nota--destacada { color: var(--texto); font-weight: 700; }
 
-/* Medios de pago */
+/* Paso 3: medios de pago en una sola lista */
 .metodos { display: grid; gap: 8px; margin: 0; padding: 0; border: 0; min-width: 0; }
+.metodos__grupo {
+    margin-top: 6px;
+    font-size: .78rem;
+    font-weight: 800;
+    letter-spacing: .06em;
+    text-transform: uppercase;
+    color: var(--terracota-texto);
+}
+.metodos__grupo:first-of-type { margin-top: 0; }
+.metodo-item { display: grid; }
 .metodo {
     position: relative;
     display: flex;
@@ -914,23 +1056,25 @@ a.btn[aria-disabled="true"] { pointer-events: none; }
 .metodo__desc { font-size: .88rem; color: var(--texto-suave); }
 .metodo__motivo { font-size: .85rem; font-weight: 700; color: var(--terracota-texto); }
 .metodo__motivo:empty { display: none; }
-.metodo:has(input:checked),
 .metodo--activo { border-color: var(--burdeo); background: var(--burdeo-suave); }
 .metodo--deshabilitado { cursor: not-allowed; background: var(--crema-2); }
 .metodo--deshabilitado .metodo__titulo,
 .metodo--deshabilitado .metodo__desc { opacity: .6; }
 .metodo--deshabilitado input { cursor: not-allowed; }
 
+/* Los detalles aparecen justo debajo de la opción elegida */
+.metodo-item--abierto .metodo { border-radius: var(--radio-sm) var(--radio-sm) 0 0; }
 .panel-pago {
     display: grid;
     gap: 12px;
     padding: 14px;
-    border-left: 4px solid var(--dorado);
-    border-radius: 0 var(--radio-sm) var(--radio-sm) 0;
-    background: var(--crema);
+    border: 2px solid var(--burdeo);
+    border-top: 0;
+    border-radius: 0 0 var(--radio-sm) var(--radio-sm);
+    background: var(--blanco);
 }
 
-.calculo { display: grid; gap: 4px; margin: 0; padding: 12px; border-radius: var(--radio-sm); background: var(--blanco); }
+.calculo { display: grid; gap: 4px; margin: 0; padding: 12px; border-radius: var(--radio-sm); background: var(--crema); }
 .calculo div { display: flex; justify-content: space-between; gap: 12px; }
 .calculo dt { color: var(--texto-suave); }
 .calculo dd { margin: 0; font-weight: 800; font-variant-numeric: tabular-nums; }
@@ -944,7 +1088,7 @@ a.btn[aria-disabled="true"] { pointer-events: none; }
     padding: 14px;
     border: 1.5px solid var(--borde);
     border-radius: var(--radio-sm);
-    background: var(--blanco);
+    background: var(--crema);
 }
 .tarjeta-banco dl { display: grid; gap: 6px; margin: 0; }
 .tarjeta-banco dl div { display: grid; grid-template-columns: 7.5em 1fr; gap: 8px; }
@@ -984,7 +1128,7 @@ a.btn[aria-disabled="true"] { pointer-events: none; }
     gap: 10px;
     padding: 14px;
     border-radius: var(--radio-sm);
-    background: var(--blanco);
+    background: var(--crema);
 }
 .paso__titulo { font-weight: 800; color: var(--burdeo); }
 .paso__acciones { display: flex; flex-wrap: wrap; gap: 8px; }
@@ -1008,39 +1152,69 @@ a.btn[aria-disabled="true"] { pointer-events: none; }
 .alerta--aviso { background: var(--aviso-fondo); border: 1.5px solid var(--aviso-borde); }
 .alerta--error { background: var(--error-claro); border: 1.5px solid var(--error); color: var(--error); font-weight: 700; }
 .alerta--confirmacion { background: var(--crema-2); border-left: 4px solid var(--burdeo); font-weight: 600; }
-.alerta ul { margin: 6px 0 0; padding-left: 20px; }
 
 .privacidad { font-size: .85rem; color: var(--texto-suave); text-align: center; }
 .privacidad .btn-enlace { font-size: .85rem; min-height: 36px; }
 
-/* Vista de envío */
+/* Paso 4: revisión final */
+.revision { display: grid; gap: 10px; }
+.revision__bloque {
+    display: grid;
+    gap: 8px;
+    padding: 14px 16px;
+    border: 1.5px solid var(--borde);
+    border-radius: var(--radio);
+    background: var(--blanco);
+}
+.revision__cabecera { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.revision__cabecera h4 {
+    margin: 0;
+    font-size: .8rem;
+    font-weight: 800;
+    letter-spacing: .06em;
+    text-transform: uppercase;
+    color: var(--terracota-texto);
+}
+.revision__cabecera .btn-enlace { min-height: 36px; font-size: .9rem; }
+.revision__items { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
+.revision__items li { display: flex; justify-content: space-between; gap: 12px; }
+.revision__items li span:last-child { font-weight: 700; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.revision__total {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    padding-top: 8px;
+    border-top: 1px dashed var(--borde);
+    font-weight: 800;
+}
+.revision__total strong {
+    font-family: var(--fuente-titulos);
+    font-weight: 600;
+    font-size: 1.5rem;
+    color: var(--burdeo);
+}
+.revision dl { display: grid; gap: 4px; margin: 0; }
+.revision dl div { display: grid; grid-template-columns: 5.2em 1fr; gap: 8px; }
+.revision dt { color: var(--texto-suave); }
+.revision dd { margin: 0; font-weight: 700; word-break: break-word; }
+.revision__pago { font-weight: 700; }
+
+.como-sigue {
+    padding: 14px;
+    border: 2px solid var(--verde);
+    border-radius: var(--radio-sm);
+    background: var(--verde-claro);
+}
+
+/* Después de abrir WhatsApp */
 .estado-envio {
     display: grid;
     gap: 4px;
     padding: 16px;
+    border: 2px solid var(--aviso-borde);
     border-radius: var(--radio);
-    background: var(--verde-claro);
-    border: 2px solid var(--verde);
+    background: var(--aviso-fondo);
 }
-.estado-envio h3 { font-size: 1.2rem; color: var(--verde-oscuro); outline: none; }
-.estado-envio--abierto { background: var(--aviso-fondo); border-color: var(--aviso-borde); }
-.estado-envio--abierto h3 { color: var(--texto); }
-
-.mensaje-preview {
-    margin: 0;
-    max-height: 260px;
-    overflow: auto;
-    padding: 14px;
-    border: 1.5px solid var(--borde);
-    border-radius: var(--radio-sm);
-    background: #F3F7F0;
-    font-family: var(--fuente-texto);
-    font-size: .9rem;
-    line-height: 1.45;
-    white-space: pre-wrap;
-    word-break: break-word;
-}
-
 .estado-envio__etiqueta {
     font-size: .78rem;
     font-weight: 800;
@@ -1048,18 +1222,16 @@ a.btn[aria-disabled="true"] { pointer-events: none; }
     text-transform: uppercase;
     color: var(--terracota-texto);
 }
-.estado-envio--abierto .estado-envio__etiqueta { color: var(--texto-suave); }
 
-/* Pasos para enviar el pedido */
 .pasos-envio { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
 .paso-envio {
     display: flex;
     align-items: flex-start;
     gap: 12px;
     padding: 12px;
+    border: 1.5px solid var(--borde);
     border-radius: var(--radio-sm);
     background: var(--blanco);
-    border: 1.5px solid var(--borde);
     font-size: .95rem;
 }
 .paso-envio__num {
@@ -1075,12 +1247,13 @@ a.btn[aria-disabled="true"] { pointer-events: none; }
 }
 .paso-envio--actual { border: 2px solid var(--verde); background: var(--verde-claro); }
 .paso-envio--actual .paso-envio__num { background: var(--verde); color: var(--blanco); }
-.paso-envio--hecho { opacity: .6; }
+.paso-envio--hecho { opacity: .65; }
+#codigo-envio { white-space: nowrap; }
 .paso-envio--hecho .paso-envio__num { background: var(--verde); color: var(--blanco); }
 .paso-envio--final .paso-envio__num { background: var(--dorado-claro); color: var(--dorado-oscuro); }
 
-/* Botón verde destacado con pulso suave para que se note */
-.btn--destacado { min-height: 60px; font-size: 1.1rem; animation: pulso 2s ease-in-out infinite; }
+/* Botón verde destacado con un pulso suave para que se note */
+.btn--destacado { animation: pulso 2s ease-in-out infinite; }
 .btn--destacado[aria-disabled="true"] { animation: none; }
 @keyframes pulso {
     0%, 100% { box-shadow: 0 0 0 0 rgba(30, 127, 70, .45); }
@@ -1097,9 +1270,23 @@ a.btn[aria-disabled="true"] { pointer-events: none; }
 }
 .detalle-mensaje[open] summary { margin-bottom: 8px; }
 
-.ayuda-envio { margin-top: -6px; font-size: .88rem; text-align: center; color: var(--texto-suave); }
+.mensaje-preview {
+    margin: 0;
+    max-height: 260px;
+    overflow: auto;
+    padding: 14px;
+    border: 1.5px solid var(--borde);
+    border-radius: var(--radio-sm);
+    background: #F3F7F0;
+    font-family: var(--fuente-texto);
+    font-size: .9rem;
+    line-height: 1.45;
+    white-space: pre-wrap;
+    word-break: break-word;
+}
 
 .fallback-wa { padding: 12px; border-radius: var(--radio-sm); background: var(--crema-2); font-size: .92rem; }
+.fallback-wa .btn-enlace { min-height: 36px; padding-block: 0; }
 
 /* ---------- 11. Diálogo de copia manual ---------- */
 .dialogo-copia {
