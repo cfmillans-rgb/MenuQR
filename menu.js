@@ -65,7 +65,7 @@ const CONFIG = {
     // Mientras siga el texto de ejemplo, el pago online queda desactivado.
     // Solo se aceptan enlaces que empiecen con https://
     // ---------------------------------------------------------------
-    LINK_PAGO_TARJETA: "https://TU-LINK-DE-PAGO-AQUI.cl",
+    LINK_PAGO_TARJETA: "https://link.mercadopago.cl/digitalizalab",
 
     // ---------------------------------------------------------------
     // DATOS DE TRANSFERENCIA (reales)
