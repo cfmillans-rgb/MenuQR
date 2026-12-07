@@ -209,6 +209,18 @@ a.btn[aria-disabled="true"] { pointer-events: none; }
     font-size: .95rem;
 }
 
+/* Aviso de modo de prueba */
+.banner-prueba {
+    position: sticky;
+    top: 0;
+    z-index: 45;
+    background: var(--error);
+    color: var(--blanco);
+    padding: 10px 16px;
+    text-align: center;
+    font-size: .9rem;
+}
+
 /* ---------- 5. Encabezado ---------- */
 .cabecera {
     position: relative;

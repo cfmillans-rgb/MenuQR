@@ -54,6 +54,11 @@
 <body>
     <a class="saltar" href="#catalogo">Saltar al menú</a>
 
+    <!-- Aviso de modo de prueba (solo con ?prueba=1 y MODO_PRUEBA.ACTIVO) -->
+    <div class="banner-prueba" id="banner-prueba" role="status" hidden>
+        <p><strong>MODO PRUEBA.</strong> Transferencia y pago online con datos ficticios. No transfieras ni pagues dinero real.</p>
+    </div>
+
     <!-- Aviso de local cerrado (solo visible si TIENDA_ABIERTA es false) -->
     <div class="banner-cerrado" id="banner-cerrado" role="status" hidden>
         <p id="banner-cerrado-texto"></p>
@@ -340,6 +345,7 @@
 
                         <!-- OPCIÓN B: Transferencia -->
                         <div class="panel-pago" id="panel-transferencia" hidden>
+                            <p class="demo-banco__aviso" id="aviso-prueba-transferencia" hidden>DATOS DE PRUEBA. NO REALIZAR TRANSFERENCIAS</p>
                             <div class="tarjeta-banco">
                                 <dl id="datos-transferencia"></dl>
                                 <button type="button" class="btn btn--secundario btn--compacto" id="btn-copiar-datos">Copiar datos</button>
@@ -368,6 +374,7 @@
                                         <a class="btn btn--principal" id="link-pagar" target="_blank" rel="noopener noreferrer">Ir a pagar con tarjeta</a>
                                     </div>
                                     <p class="nota">Pega el monto en la página de pago. Se copia sin puntos ni signo peso.</p>
+                                    <p class="demo-banco__aviso" id="aviso-prueba-online" hidden>ENLACE DE PRUEBA. NO SE REALIZA NINGÚN COBRO</p>
                                 </li>
                                 <li class="paso paso--aviso" id="paso2-online">
                                     <p class="paso__titulo">Paso 2 · Vuelve y envía tu comprobante</p>

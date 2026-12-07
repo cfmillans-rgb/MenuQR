@@ -40,7 +40,12 @@
         return;
     }
 
-    const CLAVE_STORAGE = 'tiaPaola.pedido.v1';
+    // Modo de prueba: requiere MODO_PRUEBA.ACTIVO en menu.js Y ?prueba=1 en la URL
+    const MODO_PRUEBA = Boolean(CONFIG.MODO_PRUEBA && CONFIG.MODO_PRUEBA.ACTIVO === true &&
+        new URLSearchParams(window.location.search).get('prueba') === '1');
+
+    // En modo prueba el pedido se guarda aparte para no mezclarlo con uno real
+    const CLAVE_STORAGE = 'tiaPaola.pedido.v1' + (MODO_PRUEBA ? '.prueba' : '');
     const MS_POR_HORA = 60 * 60 * 1000;
     const HORAS_EXPIRACION = enteroPositivo(CONFIG.EXPIRACION_CARRITO_HORAS) || 24;
     const TIENDA_ABIERTA = CONFIG.TIENDA_ABIERTA !== false;
@@ -125,6 +130,21 @@
         if (!host.includes('.')) return false;
         const textosDeEjemplo = ['tu-link', 'tu-dominio', 'url-definitiva', 'ejemplo', 'example', 'localhost'];
         return !textosDeEjemplo.some(function (t) { return host.includes(t); });
+    }
+
+    /**
+     * Enlace de pago que se usará, o '' si no hay uno válido.
+     * En modo prueba se usa LINK_PAGO_PRUEBA (debe ser HTTPS).
+     */
+    function linkPagoActivo() {
+        if (MODO_PRUEBA) {
+            const prueba = textoSeguro(CONFIG.MODO_PRUEBA.LINK_PAGO_PRUEBA);
+            try {
+                if (prueba && new URL(prueba).protocol === 'https:') return prueba;
+            } catch (e) { /* enlace de prueba mal escrito */ }
+            return '';
+        }
+        return esUrlHttpsValida(CONFIG.LINK_PAGO_TARJETA) ? CONFIG.LINK_PAGO_TARJETA.trim() : '';
     }
 
     /** Enlace a Google Maps: usa LINK_MAPS si es válido o busca la dirección. */
@@ -499,6 +519,12 @@
             ? 'Tiempo estimado de preparación: ' + minutos + ' minutos (referencial).'
             : 'El tiempo de preparación será confirmado por WhatsApp.';
 
+        // Aviso visible del modo de prueba
+        if (MODO_PRUEBA) {
+            $('banner-prueba').hidden = false;
+            document.title = '[PRUEBA] ' + document.title;
+        }
+
         // Mensajes configurables
         const mensajePedido = textoSeguro(CONFIG.MENSAJE_PEDIDO);
         if (mensajePedido) {
@@ -839,8 +865,9 @@
         const tiendaExcedida = maxTienda > 0 && total > maxTienda;
         // Por seguridad, cualquier valor distinto de false se trata como «demo».
         const esDemo = CONFIG.DATOS_TRANSFERENCIA_ES_DEMO !== false;
-        const transferenciaOk = !esDemo && transferenciaCompleta();
-        const onlineOk = esUrlHttpsValida(CONFIG.LINK_PAGO_TARJETA);
+        // En modo prueba la transferencia ficticia se habilita, con aviso visible
+        const transferenciaOk = (MODO_PRUEBA || !esDemo) && transferenciaCompleta();
+        const onlineOk = Boolean(linkPagoActivo());
 
         return {
             maxTienda: maxTienda,
@@ -947,7 +974,9 @@
 
         // Datos de prueba: visibles solo como información, con aviso destacado
         const demo = $('demo-transferencia');
-        demo.hidden = !(disp.esDemo && transferenciaCompleta());
+        demo.hidden = MODO_PRUEBA || !(disp.esDemo && transferenciaCompleta());
+        $('aviso-prueba-transferencia').hidden = !(MODO_PRUEBA && disp.esDemo);
+        $('aviso-prueba-online').hidden = !MODO_PRUEBA;
         if (!demo.hidden) llenarDatosBanco($('datos-demo'));
 
         // Panel: tarjeta online (dos pasos)
@@ -955,7 +984,7 @@
         $('online-total').textContent = formatearCLP(total);
         const link = $('link-pagar');
         if (disp.online.ok) {
-            link.href = CONFIG.LINK_PAGO_TARJETA.trim();
+            link.href = linkPagoActivo();
             link.removeAttribute('aria-disabled');
             link.removeAttribute('tabindex');
         } else {
@@ -1149,7 +1178,7 @@
         const lineas = lineasCarrito();
         const total = totalPesos();
         const partes = [
-            'Hola ' + NOMBRE_LOCAL + ', quiero hacer este pedido:',
+            (MODO_PRUEBA ? '[PRUEBA - NO PREPARAR] ' : '') + 'Hola ' + NOMBRE_LOCAL + ', quiero hacer este pedido:',
             '',
             'Pedido: ' + estado.referencia,
             'Nombre: ' + limpiarParaMensaje(estado.nombre, true),
@@ -1591,7 +1620,7 @@
             copiarConAviso(e.currentTarget, String(Math.round(totalPesos())), '¡Monto copiado!');
         });
         $('link-pagar').addEventListener('click', function (e) {
-            if (!esUrlHttpsValida(CONFIG.LINK_PAGO_TARJETA)) { e.preventDefault(); return; }
+            if (!linkPagoActivo()) { e.preventDefault(); return; }
             // Abrir el enlace NO significa que se pagó
             estado.pagoOnlineAbierto = true;
             guardar();

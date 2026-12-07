@@ -112,7 +112,24 @@ const CONFIG = {
     // ---------------------------------------------------------------
     // MENSAJES
     // ---------------------------------------------------------------
-    MENSAJE_PEDIDO: "Tu pedido está sujeto a confirmación del local."
+    MENSAJE_PEDIDO: "Tu pedido está sujeto a confirmación del local.",
+
+    // ---------------------------------------------------------------
+    // MODO DE PRUEBA
+    // Permite probar la transferencia y el pago online con datos
+    // ficticios SIN mostrárselos a los clientes reales.
+    // Solo se activa abriendo el menú con ?prueba=1 al final, por ejemplo:
+    //   https://cfmillans-rgb.github.io/MenuQR/?prueba=1
+    // En ese modo se muestra un aviso rojo, el mensaje de WhatsApp sale
+    // marcado como [PRUEBA] y el carrito se guarda aparte.
+    // Cuando termines de probar, cambia ACTIVO a false.
+    // ---------------------------------------------------------------
+    MODO_PRUEBA: {
+        ACTIVO: true,
+        // Enlace de pago ficticio (example.com es un dominio reservado
+        // para ejemplos: no cobra nada).
+        LINK_PAGO_PRUEBA: "https://example.com/pago-de-prueba"
+    }
 };
 
 /* =====================================================================
