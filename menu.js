@@ -3,8 +3,8 @@
    Empanadas Tía Paola · Menú digital
    ---------------------------------------------------------------------
    ESTE ES EL ÚNICO ARCHIVO QUE NECESITAS EDITAR PARA EL DÍA A DÍA:
-   precios, empanadas agotadas, local abierto o cerrado, horario,
-   datos de pago, límites y tiempo de preparación.
+   precios, empanadas agotadas, horario, datos de pago, fotos,
+   límites y tiempo de preparación.
 
    Reglas para editar sin romper nada:
    - Cambia solo lo que está a la DERECHA de los dos puntos ( : ).
@@ -21,28 +21,33 @@
 
 const CONFIG = {
     // ---------------------------------------------------------------
-    // ESTADO DEL NEGOCIO
-    // true  = abierto: se reciben pedidos normales.
-    // false = cerrado: se muestra un aviso y solo se reciben reservas
-    //         con fecha y hora para el próximo horario.
+    // ESTADO DEL NEGOCIO Y HORARIO
     // ---------------------------------------------------------------
+    // true  = se atiende según el horario de abajo.
+    // false = cerrado aunque sea horario de atención (por ejemplo,
+    //         vacaciones o un imprevisto): solo se reciben reservas.
     TIENDA_ABIERTA: true,
 
-    // Horario informativo, todavía por confirmar.
-    // La página NO abre ni cierra sola según la hora: el estado se
-    // controla solo con TIENDA_ABIERTA.
-    HORARIO_ATENCION: "Martes a domingo, 09:00 a 21:00 (por confirmar)",
+    // Texto del horario que ven los clientes.
+    HORARIO_ATENCION: "Martes a domingo, 09:00 a 21:00",
 
     // true = muestra la etiqueta «Horario por confirmar».
-    // Cuando el horario sea definitivo, cámbialo a false y quita
-    // "(por confirmar)" del texto de HORARIO_ATENCION.
-    HORARIO_POR_CONFIRMAR: true,
+    HORARIO_POR_CONFIRMAR: false,
 
-    // Mensaje que se muestra cuando TIENDA_ABIERTA es false.
+    // Apertura y cierre automáticos según la hora de Chile.
+    // Fuera de horario, la página recibe solo reservas con fecha y hora.
+    // false = el estado depende solo de TIENDA_ABIERTA.
+    HORARIO_AUTOMATICO: true,
+    DIAS_ATENCION: ["martes", "miércoles", "jueves", "viernes", "sábado", "domingo"],
+    HORA_APERTURA: "09:00",
+    HORA_CIERRE: "21:00",
+
+    // Mensaje que se muestra cuando el local está cerrado.
     MENSAJE_CIERRE: "Actualmente estamos cerrados. Puedes dejar tu reserva para el próximo horario de atención.",
 
-    // Texto libre y orientativo. Ejemplo: "Martes 15 de diciembre, 09:00".
-    // Déjalo vacío ("") si no quieres mostrarlo.
+    // Texto libre para avisar una reapertura especial.
+    // Ejemplo: "Martes 15 de diciembre, 09:00". Déjalo vacío ("") para
+    // que la página calcule sola la próxima apertura según el horario.
     FECHA_PROXIMA_APERTURA: "",
 
     // ---------------------------------------------------------------
@@ -55,20 +60,36 @@ const CONFIG = {
 
     DIRECCION: "Lautaro 1750 esquina Tarapacá, Barrancas",
 
-    // Enlace de Google Maps (opcional). Debe empezar con https://
+    // Enlace de Google Maps (debe empezar con https://).
     // Si lo dejas vacío, la página busca automáticamente la DIRECCION.
     LINK_MAPS: "https://maps.app.goo.gl/qKPG9wKYR1xU4hRw6",
 
     // ---------------------------------------------------------------
+    // FOTOS Y PRESENTACIÓN (opcionales)
+    // Sube las fotos a la carpeta «fotos» del repositorio y escribe su
+    // nombre, por ejemplo: "fotos/portada.jpg". Usa solo fotos reales
+    // de las empanadas de Tía Paola. Si queda vacío (""), no se muestra.
+    // ---------------------------------------------------------------
+    FOTO_PORTADA: "",
+
+    // Presentación breve, escrita por Tía Paola. Si TEXTO queda vacío,
+    // la sección no aparece. Para separar párrafos, escribe \n\n entre ellos.
+    PRESENTACION: {
+        TITULO: "Sobre Tía Paola",
+        TEXTO: "",
+        FOTO: ""
+    },
+
+    // ---------------------------------------------------------------
     // PAGO ONLINE CON TARJETA
-    // Pega aquí tu enlace de pago de monto abierto (Webpay, Mercado Pago, etc.).
-    // Mientras siga el texto de ejemplo, el pago online queda desactivado.
+    // Enlace de pago de monto abierto (Webpay, Mercado Pago, etc.).
     // Solo se aceptan enlaces que empiecen con https://
+    // Si lo dejas vacío (""), esta opción no aparece.
     // ---------------------------------------------------------------
     LINK_PAGO_TARJETA: "https://link.mercadopago.cl/digitalizalab",
 
     // ---------------------------------------------------------------
-    // DATOS DE TRANSFERENCIA (reales)
+    // DATOS DE TRANSFERENCIA
     // El correo es opcional: si queda vacío ("") no se muestra.
     // ---------------------------------------------------------------
     DATOS_TRANSFERENCIA: {
@@ -110,24 +131,7 @@ const CONFIG = {
     // ---------------------------------------------------------------
     // MENSAJES
     // ---------------------------------------------------------------
-    MENSAJE_PEDIDO: "Tu pedido está sujeto a confirmación del local.",
-
-    // ---------------------------------------------------------------
-    // MODO DE PRUEBA
-    // Permite probar la transferencia y el pago online con datos
-    // ficticios SIN mostrárselos a los clientes reales.
-    // Solo se activa abriendo el menú con ?prueba=1 al final, por ejemplo:
-    //   https://cfmillans-rgb.github.io/MenuQR/?prueba=1
-    // En ese modo se muestra un aviso rojo, el mensaje de WhatsApp sale
-    // marcado como [PRUEBA] y el carrito se guarda aparte.
-    // Cuando termines de probar, cambia ACTIVO a false.
-    // ---------------------------------------------------------------
-    MODO_PRUEBA: {
-        ACTIVO: false,
-        // Enlace de pago ficticio (example.com es un dominio reservado
-        // para ejemplos: no cobra nada).
-        LINK_PAGO_PRUEBA: "https://example.com/pago-de-prueba"
-    }
+    MENSAJE_PEDIDO: "Tu pedido está sujeto a confirmación del local."
 };
 
 /* =====================================================================
@@ -140,6 +144,10 @@ const CONFIG = {
    - categoria:   "Clásicas", "Pollo", "Carne" o "Mar".
    - preparacion: "Al horno" o "Frita".
    - disponible:  true = se puede pedir / false = aparece «Agotada».
+   - descripcion: opcional. Una frase corta escrita por Tía Paola.
+                  No inventes ingredientes. Vacío ("") = no se muestra.
+   - foto:        opcional. Ejemplo: "fotos/pino.jpg". Vacío ("") = se
+                  muestra el ícono de empanada.
 
    Para marcar una empanada como agotada, cambia su disponible a false.
    Para volver a habilitarla, cámbialo de nuevo a true.
@@ -147,26 +155,42 @@ const CONFIG = {
 
 const MENU = [
     // ----- Clásicas -----
-    { id: 1,  nombre: "Empanada de Pino al Horno", precio: 2700, categoria: "Clásicas", preparacion: "Al horno", disponible: true },
-    { id: 2,  nombre: "Pino Frita",                precio: 2700, categoria: "Clásicas", preparacion: "Frita",    disponible: true },
-    { id: 3,  nombre: "Queso Sólo",                precio: 2300, categoria: "Clásicas", preparacion: "Frita",    disponible: true },
-    { id: 4,  nombre: "Napolitana",                precio: 2700, categoria: "Clásicas", preparacion: "Frita",    disponible: true },
-    { id: 5,  nombre: "Napolitana Salame",         precio: 2700, categoria: "Clásicas", preparacion: "Frita",    disponible: true },
+    { id: 1,  nombre: "Empanada de Pino al Horno", precio: 2700, categoria: "Clásicas", preparacion: "Al horno", disponible: true,
+      descripcion: "", foto: "" },
+    { id: 2,  nombre: "Pino Frita",                precio: 2700, categoria: "Clásicas", preparacion: "Frita",    disponible: true,
+      descripcion: "", foto: "" },
+    { id: 3,  nombre: "Queso Sólo",                precio: 2300, categoria: "Clásicas", preparacion: "Frita",    disponible: true,
+      descripcion: "", foto: "" },
+    { id: 4,  nombre: "Napolitana",                precio: 2700, categoria: "Clásicas", preparacion: "Frita",    disponible: true,
+      descripcion: "", foto: "" },
+    { id: 5,  nombre: "Napolitana Salame",         precio: 2700, categoria: "Clásicas", preparacion: "Frita",    disponible: true,
+      descripcion: "", foto: "" },
 
     // ----- Pollo -----
-    { id: 6,  nombre: "Pollo Queso",               precio: 2700, categoria: "Pollo",    preparacion: "Frita",    disponible: true },
-    { id: 7,  nombre: "Pollo Choclo Queso",        precio: 2800, categoria: "Pollo",    preparacion: "Frita",    disponible: true },
-    { id: 8,  nombre: "Pollo Champiñón Queso",     precio: 2900, categoria: "Pollo",    preparacion: "Frita",    disponible: true },
-    { id: 9,  nombre: "Pollo Salame",              precio: 2700, categoria: "Pollo",    preparacion: "Frita",    disponible: true },
-    { id: 10, nombre: "Napolitana Pollo Queso",    precio: 3000, categoria: "Pollo",    preparacion: "Frita",    disponible: true },
-    { id: 11, nombre: "Napolitana Salame Pollo",   precio: 3000, categoria: "Pollo",    preparacion: "Frita",    disponible: true },
+    { id: 6,  nombre: "Pollo Queso",               precio: 2700, categoria: "Pollo",    preparacion: "Frita",    disponible: true,
+      descripcion: "", foto: "" },
+    { id: 7,  nombre: "Pollo Choclo Queso",        precio: 2800, categoria: "Pollo",    preparacion: "Frita",    disponible: true,
+      descripcion: "", foto: "" },
+    { id: 8,  nombre: "Pollo Champiñón Queso",     precio: 2900, categoria: "Pollo",    preparacion: "Frita",    disponible: true,
+      descripcion: "", foto: "" },
+    { id: 9,  nombre: "Pollo Salame",              precio: 2700, categoria: "Pollo",    preparacion: "Frita",    disponible: true,
+      descripcion: "", foto: "" },
+    { id: 10, nombre: "Napolitana Pollo Queso",    precio: 3000, categoria: "Pollo",    preparacion: "Frita",    disponible: true,
+      descripcion: "", foto: "" },
+    { id: 11, nombre: "Napolitana Salame Pollo",   precio: 3000, categoria: "Pollo",    preparacion: "Frita",    disponible: true,
+      descripcion: "", foto: "" },
 
     // ----- Carne -----
-    { id: 12, nombre: "Mechada Queso",             precio: 2700, categoria: "Carne",    preparacion: "Frita",    disponible: true },
-    { id: 13, nombre: "Churrasco Queso",           precio: 2700, categoria: "Carne",    preparacion: "Frita",    disponible: true },
-    { id: 14, nombre: "Churrasco Champiñón Queso", precio: 2900, categoria: "Carne",    preparacion: "Frita",    disponible: true },
+    { id: 12, nombre: "Mechada Queso",             precio: 2700, categoria: "Carne",    preparacion: "Frita",    disponible: true,
+      descripcion: "", foto: "" },
+    { id: 13, nombre: "Churrasco Queso",           precio: 2700, categoria: "Carne",    preparacion: "Frita",    disponible: true,
+      descripcion: "", foto: "" },
+    { id: 14, nombre: "Churrasco Champiñón Queso", precio: 2900, categoria: "Carne",    preparacion: "Frita",    disponible: true,
+      descripcion: "", foto: "" },
 
     // ----- Mar -----
-    { id: 15, nombre: "Camarón Queso",             precio: 2700, categoria: "Mar",      preparacion: "Frita",    disponible: true },
-    { id: 16, nombre: "Empanada Mar y Tierra",     precio: 3000, categoria: "Mar",      preparacion: "Frita",    disponible: true }
+    { id: 15, nombre: "Camarón Queso",             precio: 2700, categoria: "Mar",      preparacion: "Frita",    disponible: true,
+      descripcion: "", foto: "" },
+    { id: 16, nombre: "Empanada Mar y Tierra",     precio: 3000, categoria: "Mar",      preparacion: "Frita",    disponible: true,
+      descripcion: "", foto: "" }
 ];

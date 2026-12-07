@@ -20,13 +20,16 @@ Las reglas para editar son las mismas en todos los casos: los textos van entre c
 
 1. **Cambiar un precio:** busca la empanada en `MENU` y cambia `precio: 2700` por el valor nuevo.
 2. **Marcar una empanada como agotada:** cambia `disponible: true` por `disponible: false`. Para volver a habilitarla, ponla otra vez en `true`.
-3. **Abrir o cerrar el local:** usa `TIENDA_ABIERTA: true` (abierto) o `false` (cerrado; solo se aceptan reservas con fecha y hora). Si quieres mostrar cuándo se vuelve a abrir, completa `FECHA_PROXIMA_APERTURA: "Martes 15 de diciembre, 09:00"`.
-4. **Actualizar el horario:** edita `HORARIO_ATENCION`. Cuando el horario sea definitivo, quita «(por confirmar)» del texto y cambia `HORARIO_POR_CONFIRMAR` a `false`.
-5. **Reemplazar los datos bancarios de prueba:** completa `DATOS_TRANSFERENCIA` con los datos reales y luego cambia `DATOS_TRANSFERENCIA_ES_DEMO` a `false`. Mientras esté en `true`, la transferencia queda bloqueada.
-6. **Configurar el pago online:** pega tu enlace de monto abierto (Webpay, Mercado Pago, etc.) en `LINK_PAGO_TARJETA`. Debe empezar con `https://`; mientras siga el texto de ejemplo, el pago online aparece como «No disponible».
+3. **Abrir o cerrar el local:** con `HORARIO_AUTOMATICO: true`, la página abre y cierra sola según la hora de Chile (martes a domingo, 09:00 a 21:00). Fuera de ese horario solo acepta reservas con fecha y hora, y avisa cuándo vuelve a abrir. Para cerrar por vacaciones o un imprevisto, usa `TIENDA_ABIERTA: false`; si quieres anunciar una reapertura especial, completa `FECHA_PROXIMA_APERTURA: "Martes 15 de diciembre, 09:00"`.
+4. **Actualizar el horario:** cambia `DIAS_ATENCION` (por ejemplo `["martes", "miércoles"]`), `HORA_APERTURA` y `HORA_CIERRE` (formato `"09:00"`), y el texto que ven los clientes en `HORARIO_ATENCION`. Las reservas solo se aceptan dentro de ese horario.
+5. **Datos de transferencia:** están en `DATOS_TRANSFERENCIA`. Si algún día pones datos de prueba, cambia `DATOS_TRANSFERENCIA_ES_DEMO` a `true` y la transferencia queda bloqueada.
+6. **Configurar el pago online:** pega tu enlace de monto abierto (Webpay, Mercado Pago, etc.) en `LINK_PAGO_TARJETA`. Debe empezar con `https://`. Si lo dejas vacío, la opción no aparece.
 7. **Cambiar el tiempo de preparación:** usa `TIEMPO_PREPARACION_MIN: 20`, por ejemplo, para mostrar «20 minutos (referencial)». Con `0` se muestra «El tiempo de preparación será confirmado por WhatsApp».
 8. **Cambiar los límites de cantidades:** usa `MAX_CANTIDAD_PRODUCTO` (unidades de una misma empanada), `MAX_CANTIDAD_PEDIDO` (total de empanadas) y `MONTO_MAX_PAGO_TIENDA` (monto máximo para pagar en el local). Con `0` no hay límite.
 9. **Cambiar el enlace de Google Maps:** en Google Maps, toca Compartir → Copiar enlace y pégalo en `LINK_MAPS`. Si lo dejas vacío, la página busca automáticamente la `DIRECCION`.
+10. **Agregar fotos:** crea la carpeta `fotos` en el repositorio y sube fotos reales de las empanadas de Tía Paola (JPG o WebP, idealmente de menos de 300 KB cada una). Luego escribe la ruta en `menu.js`: `FOTO_PORTADA: "fotos/portada.jpg"` para la foto principal, o `foto: "fotos/pino.jpg"` en cada empanada. Mientras una empanada no tenga foto, se muestra el ícono. No uses fotos de internet ni de otros negocios.
+11. **Descripciones:** cada empanada tiene `descripcion: ""`. Escribe una frase corta solo si la redacta Tía Paola; no inventes ingredientes.
+12. **Presentación «Sobre Tía Paola»:** completa `PRESENTACION.TEXTO` con dos o tres frases escritas por ella (y, si quieres, `PRESENTACION.FOTO`). Mientras el texto esté vacío, la sección no aparece.
 
 Después de guardar, sube el archivo al repositorio. GitHub Pages actualiza la página en uno o dos minutos; si el celular sigue mostrando la versión anterior, recarga la página.
 
@@ -53,6 +56,9 @@ Abre la URL publicada en Chrome (Android) y en Safari (iPhone) y prueba un pedid
 
 ### Código QR
 Genera el QR **solo con la URL definitiva** (la de GitHub Pages o el dominio propio), nunca con una dirección local o temporal. Antes de imprimirlo, escanéalo con dos celulares distintos.
+
+## Identidad visual
+La página toma su identidad del volante del local: burdeo, dorado y crema; «EMPANADAS» en **Bevan**, «Tía Paola» en **Lobster Two**, el menú en **Roboto Condensed** (con puntos guía entre nombre y precio, como en el volante) y el texto en **Source Sans 3**. Si el diseñador del volante entrega el archivo original del logo, se puede reemplazar el nombre escrito por el logo real.
 
 ## Comportamiento importante
 - El pedido se hace en 4 pasos: **1 Pedido · 2 Datos · 3 Pago · 4 Revisar y enviar**. El botón verde del último paso abre WhatsApp con el mensaje ya escrito; el cliente solo toca Enviar.

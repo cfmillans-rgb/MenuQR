@@ -3,23 +3,24 @@
    Empanadas Tía Paola
    ---------------------------------------------------------------------
    Este archivo NO necesita editarse para el día a día.
-   Todo lo que cambia (precios, agotados, horario, pagos, límites)
-   está en menu.js.
+   Todo lo que cambia (precios, agotados, horario, pagos, fotos,
+   límites) está en menu.js.
 
    Contenido:
     1. Comprobación inicial y constantes
-    2. Utilidades (formato, fechas, enlaces, DOM seguro)
-    3. Catálogo normalizado desde MENU
-    4. Estado del pedido y persistencia (localStorage)
-    5. Carrito (sumar, restar, límites, totales)
-    6. Interfaz general (encabezado, filtros, catálogo, barra)
-    7. Checkout en 4 pasos: abrir, cerrar y avanzar
+    2. Utilidades (formato, fechas, enlaces, imágenes, DOM seguro)
+    3. Horario de atención (abierto/cerrado según la hora de Chile)
+    4. Catálogo normalizado desde MENU
+    5. Estado del pedido y persistencia (localStorage)
+    6. Carrito (sumar, restar, límites, totales)
+    7. Interfaz general (encabezado, carta, filtros, barra)
+    8. Checkout en 4 pasos: abrir, cerrar y avanzar
        1 Pedido · 2 Datos · 3 Pago · 4 Revisar y enviar
-    8. Pasos 1, 2 y 3
-    9. Paso 4, mensaje y envío por WhatsApp
-   10. Validación por paso
-   11. Portapapeles, compartir y avisos
-   12. Eventos e inicio
+    9. Pasos 1, 2 y 3
+   10. Paso 4, mensaje y envío por WhatsApp
+   11. Validación por paso
+   12. Portapapeles, compartir y avisos
+   13. Eventos e inicio
 
    Nota de seguridad: todo el código y la configuración de una web
    estática son públicos y pueden modificarse desde el navegador.
@@ -43,19 +44,14 @@
         return;
     }
 
-    // Modo de prueba: requiere MODO_PRUEBA.ACTIVO en menu.js Y ?prueba=1 en la URL
-    const MODO_PRUEBA = Boolean(CONFIG.MODO_PRUEBA && CONFIG.MODO_PRUEBA.ACTIVO === true &&
-        new URLSearchParams(window.location.search).get('prueba') === '1');
-
-    // En modo prueba el pedido se guarda aparte para no mezclarlo con uno real
-    const CLAVE_STORAGE = 'tiaPaola.pedido.v1' + (MODO_PRUEBA ? '.prueba' : '');
+    const CLAVE_STORAGE = 'tiaPaola.pedido.v1';
     const MS_POR_HORA = 60 * 60 * 1000;
     const HORAS_EXPIRACION = enteroPositivo(CONFIG.EXPIRACION_CARRITO_HORAS) || 24;
-    const TIENDA_ABIERTA = CONFIG.TIENDA_ABIERTA !== false;
     const NOMBRE_LOCAL = textoSeguro(CONFIG.NOMBRE_LOCAL) || 'Empanadas Tía Paola';
     const NUMERO_WHATSAPP = String(CONFIG.WHATSAPP_NUMERO || '').replace(/\D/g, '');
     const DIAS_SEMANA = ['domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado'];
     const BLOQUEO_WHATSAPP_MS = 4000;
+    const SVG_NS = 'http://www.w3.org/2000/svg';
 
     // Medios de pago: efectivo y tarjeta en el local son el «pago en tienda»
     const METODOS_PAGO = ['efectivo', 'tarjeta_local', 'transferencia', 'online'];
@@ -77,6 +73,11 @@
     /** Convierte cualquier valor en texto limpio. */
     function textoSeguro(valor) {
         return typeof valor === 'string' ? valor.trim() : '';
+    }
+
+    /** Recorta textos para no confiar en datos manipulados. */
+    function limitarTexto(valor, max) {
+        return typeof valor === 'string' ? valor.slice(0, max) : '';
     }
 
     /** Formato chileno: 2700 -> "$2.700". */
@@ -139,19 +140,24 @@
         return !textosDeEjemplo.some(function (t) { return host.includes(t); });
     }
 
-    /**
-     * Enlace de pago que se usará, o '' si no hay uno válido.
-     * En modo prueba se usa LINK_PAGO_PRUEBA (debe ser HTTPS).
-     */
+    /** Enlace de pago configurado, o '' si no hay uno válido. */
     function linkPagoActivo() {
-        if (MODO_PRUEBA) {
-            const prueba = textoSeguro(CONFIG.MODO_PRUEBA.LINK_PAGO_PRUEBA);
-            try {
-                if (prueba && new URL(prueba).protocol === 'https:') return prueba;
-            } catch (e) { /* enlace de prueba mal escrito */ }
-            return '';
-        }
         return esUrlHttpsValida(CONFIG.LINK_PAGO_TARJETA) ? CONFIG.LINK_PAGO_TARJETA.trim() : '';
+    }
+
+    /**
+     * Ruta de una foto configurada en menu.js, o '' si no es válida.
+     * Acepta rutas del propio sitio ("fotos/pino.jpg") o enlaces HTTPS.
+     */
+    function rutaImagen(valor) {
+        const v = textoSeguro(valor);
+        if (!v) return '';
+        if (/^https:\/\//i.test(v)) {
+            try { return new URL(v).protocol === 'https:' ? v : ''; } catch (e) { return ''; }
+        }
+        // Ruta relativa dentro del sitio: sin protocolos, sin «..» y sin empezar con «/»
+        if (v.indexOf('..') !== -1 || v.indexOf(':') !== -1 || v.charAt(0) === '/') return '';
+        return /\.(jpe?g|png|webp|avif|gif)$/i.test(v) ? v : '';
     }
 
     /** Enlace a Google Maps: usa LINK_MAPS si es válido o busca la dirección. */
@@ -187,6 +193,20 @@
         return el;
     }
 
+    /** Ícono de empanada (definido una vez en index.html). */
+    function iconoEmpanada() {
+        const svg = document.createElementNS(SVG_NS, 'svg');
+        svg.setAttribute('class', 'item__icono');
+        svg.setAttribute('viewBox', '0 0 64 40');
+        svg.setAttribute('aria-hidden', 'true');
+        svg.setAttribute('focusable', 'false');
+        const uso = document.createElementNS(SVG_NS, 'use');
+        uso.setAttribute('href', '#icono-empanada');
+        uso.setAttributeNS('http://www.w3.org/1999/xlink', 'xlink:href', '#icono-empanada');
+        svg.appendChild(uso);
+        return svg;
+    }
+
     /** Código corto de referencia, por ejemplo "#TP-4821". */
     function generarReferencia() {
         let n;
@@ -201,7 +221,109 @@
     }
 
     /* =================================================================
-       3. CATÁLOGO NORMALIZADO DESDE MENU
+       3. HORARIO DE ATENCIÓN
+       ================================================================= */
+
+    const DIAS_NORMALIZADOS = ['domingo', 'lunes', 'martes', 'miercoles', 'jueves', 'viernes', 'sabado'];
+
+    /** "09:30" -> 570 minutos. Devuelve null si el formato no es válido. */
+    function minutosDeHora(texto) {
+        const m = /^(\d{1,2}):(\d{2})$/.exec(String(texto || '').trim());
+        if (!m) return null;
+        const h = Number(m[1]);
+        const min = Number(m[2]);
+        return h > 23 || min > 59 ? null : h * 60 + min;
+    }
+
+    /** 570 -> "09:30" */
+    function horaDeMinutos(total) {
+        return String(Math.floor(total / 60)).padStart(2, '0') + ':' + String(total % 60).padStart(2, '0');
+    }
+
+    // Horario leído desde menu.js. Si está mal escrito, el modo automático se desactiva.
+    const HORARIO = (function () {
+        const dias = new Set();
+        (Array.isArray(CONFIG.DIAS_ATENCION) ? CONFIG.DIAS_ATENCION : []).forEach(function (d) {
+            const i = DIAS_NORMALIZADOS.indexOf(normalizar(d));
+            if (i !== -1) dias.add(i);
+        });
+        const apertura = minutosDeHora(CONFIG.HORA_APERTURA);
+        const cierre = minutosDeHora(CONFIG.HORA_CIERRE);
+        const valido = dias.size > 0 && apertura !== null && cierre !== null && cierre > apertura;
+        if (CONFIG.HORARIO_AUTOMATICO === true && !valido) {
+            console.warn('menu.js: revisa DIAS_ATENCION, HORA_APERTURA y HORA_CIERRE. El horario automático quedó desactivado.');
+        }
+        return { automatico: CONFIG.HORARIO_AUTOMATICO === true && valido, dias: dias, apertura: apertura, cierre: cierre };
+    })();
+
+    /** Día (0 = domingo) y minutos del día en la hora de Chile continental. */
+    function ahoraEnChile() {
+        try {
+            const partes = new Intl.DateTimeFormat('en-US', {
+                timeZone: 'America/Santiago', weekday: 'short', hour: '2-digit', minute: '2-digit', hourCycle: 'h23'
+            }).formatToParts(new Date());
+            const valor = function (tipo) {
+                const p = partes.find(function (x) { return x.type === tipo; });
+                return p ? p.value : '';
+            };
+            const dias = { Sun: 0, Mon: 1, Tue: 2, Wed: 3, Thu: 4, Fri: 5, Sat: 6 };
+            const h = Number(valor('hour')) % 24;
+            const m = Number(valor('minute'));
+            if (Object.prototype.hasOwnProperty.call(dias, valor('weekday')) && Number.isFinite(h) && Number.isFinite(m)) {
+                return { dia: dias[valor('weekday')], minutos: h * 60 + m };
+            }
+        } catch (e) { /* navegador sin zonas horarias: se usa la hora del dispositivo */ }
+        const d = new Date();
+        return { dia: d.getDay(), minutos: d.getHours() * 60 + d.getMinutes() };
+    }
+
+    /** Próxima apertura según el horario: { diasAdelante, texto } o null. */
+    function proximaApertura(ahora) {
+        if (!HORARIO.automatico) return null;
+        const hora = horaDeMinutos(HORARIO.apertura);
+        for (let i = 0; i < 8; i++) {
+            const dia = (ahora.dia + i) % 7;
+            if (!HORARIO.dias.has(dia)) continue;
+            if (i === 0 && ahora.minutos >= HORARIO.apertura) continue; // hoy ya abrió (y cerró)
+            const texto = i === 0 ? 'hoy a las ' + hora
+                : (i === 1 ? 'mañana a las ' + hora : 'el ' + DIAS_SEMANA[dia] + ' a las ' + hora);
+            return { diasAdelante: i, texto: texto };
+        }
+        return null;
+    }
+
+    /**
+     * Estado del local en este momento.
+     * TIENDA_ABIERTA: false cierra siempre (vacaciones, imprevistos).
+     * Con HORARIO_AUTOMATICO se abre y cierra según el horario de Chile.
+     */
+    function estadoTienda() {
+        if (CONFIG.TIENDA_ABIERTA === false) return { abierta: false, porHorario: false, proxima: null };
+        if (!HORARIO.automatico) return { abierta: true, porHorario: false, proxima: null };
+        const ahora = ahoraEnChile();
+        const abierta = HORARIO.dias.has(ahora.dia) && ahora.minutos >= HORARIO.apertura && ahora.minutos < HORARIO.cierre;
+        return { abierta: abierta, porHorario: true, proxima: abierta ? null : proximaApertura(ahora) };
+    }
+
+    function tiendaAbierta() { return estadoTienda().abierta; }
+
+    /** "Volvemos a abrir mañana a las 09:00." (o el texto manual de menu.js) */
+    function textoReapertura(e) {
+        const manual = textoSeguro(CONFIG.FECHA_PROXIMA_APERTURA);
+        if (manual) return 'Próxima apertura: ' + manual + '.';
+        if (e.proxima) return 'Volvemos a abrir ' + e.proxima.texto + '.';
+        return '';
+    }
+
+    /** ¿Una fecha de retiro cae fuera del horario de atención? */
+    function fueraDeHorario(fecha) {
+        if (!HORARIO.automatico) return false;
+        const minutos = fecha.getHours() * 60 + fecha.getMinutes();
+        return !HORARIO.dias.has(fecha.getDay()) || minutos < HORARIO.apertura || minutos >= HORARIO.cierre;
+    }
+
+    /* =================================================================
+       4. CATÁLOGO NORMALIZADO DESDE MENU
        ================================================================= */
 
     // Se copian y limpian los productos de menu.js. Un producto solo se
@@ -224,7 +346,9 @@
             precio: Math.round(precio),
             categoria: textoSeguro(p.categoria) || 'Otras',
             preparacion: textoSeguro(p.preparacion) || 'Frita',
-            disponible: p.disponible === true
+            disponible: p.disponible === true,
+            descripcion: limitarTexto(textoSeguro(p.descripcion), 160),
+            foto: rutaImagen(p.foto)
         };
         productos.push(producto);
         productosPorId.set(id, producto);
@@ -239,7 +363,7 @@
     function esAlHorno(p) { return normalizar(p.preparacion).indexOf('horno') !== -1; }
 
     /* =================================================================
-       4. ESTADO DEL PEDIDO Y PERSISTENCIA
+       5. ESTADO DEL PEDIDO Y PERSISTENCIA
        ================================================================= */
 
     /** Estado vacío. El carrito guarda solo id -> cantidad (nunca precios). */
@@ -302,11 +426,6 @@
     function estaExpirado(datos) {
         const marca = Number(datos && datos.actualizado) || 0;
         return !marca || (Date.now() - marca) > HORAS_EXPIRACION * MS_POR_HORA;
-    }
-
-    /** Recorta textos guardados para no confiar en datos manipulados. */
-    function limitarTexto(valor, max) {
-        return typeof valor === 'string' ? valor.slice(0, max) : '';
     }
 
     /**
@@ -386,7 +505,7 @@
     }
 
     /* =================================================================
-       5. CARRITO
+       6. CARRITO
        ================================================================= */
 
     function cantidadDe(id) { return estado.carrito[id] || 0; }
@@ -488,14 +607,14 @@
     }
 
     /* =================================================================
-       6. INTERFAZ GENERAL
+       7. INTERFAZ GENERAL
        ================================================================= */
 
     let filtroActivo = 'todas';
     let textoBusqueda = '';
     const tarjetas = new Map(); // id -> { li, valor, menos, mas, lector }
 
-    /** Completa encabezado, banners, dirección y textos según CONFIG. */
+    /** Completa direcciones, horario, contacto, fotos y textos según CONFIG. */
     function aplicarConfiguracion() {
         const direccion = textoSeguro(CONFIG.DIRECCION);
         const maps = enlaceMaps();
@@ -509,25 +628,13 @@
             a.setAttribute('aria-label', 'Cómo llegar a ' + direccion + ' (se abre en Google Maps)');
         });
 
-        // Horario: se muestra la etiqueta y se evita repetir "(por confirmar)"
+        // Horario
         let horario = textoSeguro(CONFIG.HORARIO_ATENCION);
-        const porConfirmar = CONFIG.HORARIO_POR_CONFIRMAR !== false;
+        const porConfirmar = CONFIG.HORARIO_POR_CONFIRMAR === true;
         if (porConfirmar) horario = horario.replace(/\s*\(por confirmar\)\s*$/i, '');
         $('horario-texto').textContent = horario;
+        $('horario-retiro').textContent = horario + (porConfirmar ? ' (por confirmar)' : '');
         $('horario-tag').hidden = !porConfirmar;
-
-        // Estado del local (control manual con TIENDA_ABIERTA)
-        const estadoLocal = $('estado-local');
-        estadoLocal.textContent = TIENDA_ABIERTA ? 'Recibiendo pedidos' : 'Cerrado · solo reservas';
-        estadoLocal.classList.toggle('estado-local--cerrado', !TIENDA_ABIERTA);
-
-        if (!TIENDA_ABIERTA) {
-            let texto = textoSeguro(CONFIG.MENSAJE_CIERRE) || 'Actualmente estamos cerrados. Puedes dejar tu reserva para el próximo horario de atención.';
-            const proxima = textoSeguro(CONFIG.FECHA_PROXIMA_APERTURA);
-            if (proxima) texto += ' Próxima apertura (referencial): ' + proxima + '.';
-            $('banner-cerrado-texto').textContent = texto;
-            $('banner-cerrado').hidden = false;
-        }
 
         // Tiempo de preparación (nunca se garantiza)
         const minutos = enteroPositivo(CONFIG.TIEMPO_PREPARACION_MIN);
@@ -535,32 +642,76 @@
             ? 'Tiempo estimado de preparación: ' + minutos + ' minutos (referencial).'
             : 'El tiempo de preparación será confirmado por WhatsApp.';
 
-        // Mensajes configurables
+        // Mensaje de confirmación configurable
         const mensajePedido = textoSeguro(CONFIG.MENSAJE_PEDIDO);
         if (mensajePedido) {
             $('texto-confirmacion').textContent = mensajePedido + ' La disponibilidad, el tiempo de preparación y los pagos serán verificados por WhatsApp.';
         }
-        document.querySelectorAll('.horas-expiracion').forEach(function (el) { el.textContent = String(HORAS_EXPIRACION); });
-        document.querySelectorAll('.numero-visible').forEach(function (el) { el.textContent = numeroLegible(); });
 
-        // Avisos del modo de prueba: se crean solo cuando corresponde
-        if (MODO_PRUEBA) {
-            const banner = crear('div', { clase: 'banner-prueba', attrs: { role: 'status' } }, [
-                crear('p', {}, [
-                    crear('strong', { texto: 'MODO PRUEBA. ' }),
-                    document.createTextNode('Los pedidos llegan marcados como prueba. No pagues ni transfieras dinero real.')
-                ])
-            ]);
-            const saltar = document.querySelector('.saltar');
-            document.body.insertBefore(banner, saltar ? saltar.nextSibling : document.body.firstChild);
-            document.title = '[PRUEBA] ' + document.title;
-            if (CONFIG.DATOS_TRANSFERENCIA_ES_DEMO !== false) {
-                $('panel-transferencia').insertBefore(
-                    crear('p', { clase: 'demo-banco__aviso', texto: 'DATOS DE PRUEBA. NO REALIZAR TRANSFERENCIAS' }),
-                    $('panel-transferencia').firstChild
-                );
-            }
-            $('paso1-online').appendChild(crear('p', { clase: 'demo-banco__aviso', texto: 'ENLACE DE PRUEBA. NO SE REALIZA NINGÚN COBRO' }));
+        // Contacto por WhatsApp
+        document.querySelectorAll('.numero-visible').forEach(function (el) { el.textContent = numeroLegible(); });
+        document.querySelectorAll('.js-wsp').forEach(function (a) {
+            if (NUMERO_WHATSAPP) a.href = 'https://wa.me/' + NUMERO_WHATSAPP;
+            a.setAttribute('aria-label', 'Escribir por WhatsApp al ' + numeroLegible());
+        });
+        document.querySelectorAll('.horas-expiracion').forEach(function (el) { el.textContent = String(HORAS_EXPIRACION); });
+
+        aplicarFotosYPresentacion();
+    }
+
+    /** Foto de portada y presentación: solo aparecen si están configuradas. */
+    function aplicarFotosYPresentacion() {
+        const portada = rutaImagen(CONFIG.FOTO_PORTADA);
+        if (portada) {
+            const img = $('portada-img');
+            img.addEventListener('error', function () { $('portada').hidden = true; });
+            img.src = portada;
+            $('portada').hidden = false;
+        }
+
+        const presentacion = CONFIG.PRESENTACION || {};
+        const texto = textoSeguro(presentacion.TEXTO);
+        if (!texto) return;
+        $('titulo-presentacion').textContent = textoSeguro(presentacion.TITULO) || 'Sobre Tía Paola';
+        const contenedor = $('presentacion-texto');
+        texto.split(/\n\s*\n/).forEach(function (parrafo) {
+            if (parrafo.trim()) contenedor.appendChild(crear('p', { texto: parrafo.trim() }));
+        });
+        const foto = rutaImagen(presentacion.FOTO);
+        if (foto) {
+            const img = $('presentacion-foto');
+            img.addEventListener('error', function () { img.hidden = true; });
+            img.src = foto;
+            img.hidden = false;
+        }
+        $('presentacion').hidden = false;
+    }
+
+    /** Estado abierto/cerrado: etiqueta del encabezado, aviso y checkout. */
+    let ultimoEstadoAbierto = null;
+    function aplicarEstadoTienda() {
+        const e = estadoTienda();
+        const etiqueta = $('estado-local');
+        if (e.abierta) {
+            etiqueta.textContent = HORARIO.automatico ? 'Abierto hasta las ' + horaDeMinutos(HORARIO.cierre) : 'Recibiendo pedidos';
+        } else {
+            etiqueta.textContent = e.porHorario ? 'Cerrado ahora' : 'Cerrado · solo reservas';
+        }
+        etiqueta.classList.toggle('estado-local--cerrado', !e.abierta);
+
+        if (!e.abierta) {
+            const base = textoSeguro(CONFIG.MENSAJE_CIERRE) || 'Actualmente estamos cerrados. Puedes dejar tu reserva para el próximo horario de atención.';
+            const reapertura = textoReapertura(e);
+            $('banner-cerrado-texto').textContent = base + (reapertura ? ' ' + reapertura : '');
+        }
+        $('banner-cerrado').hidden = e.abierta;
+
+        // Si cambió mientras el cliente hacía su pedido, se actualiza el checkout
+        const cambio = ultimoEstadoAbierto !== null && ultimoEstadoAbierto !== e.abierta;
+        ultimoEstadoAbierto = e.abierta;
+        if (cambio && checkoutAbierto()) {
+            if (etapaActual === 2) renderRetiro();
+            renderPie();
         }
     }
 
@@ -588,11 +739,11 @@
 
     function pasaBusqueda(p, consulta) {
         if (!consulta) return true;
-        const texto = normalizar(p.nombre + ' ' + p.categoria + ' ' + p.preparacion);
+        const texto = normalizar(p.nombre + ' ' + p.categoria + ' ' + p.preparacion + ' ' + p.descripcion);
         return consulta.split(/\s+/).every(function (palabra) { return texto.indexOf(palabra) !== -1; });
     }
 
-    /** Dibuja el catálogo agrupado por categoría. */
+    /** Dibuja la carta agrupada por categoría. */
     function renderCatalogo() {
         const consulta = normalizar(textoBusqueda);
         catalogoEl.replaceChildren();
@@ -607,8 +758,8 @@
             visibles += items.length;
 
             const idTitulo = 'cat-' + normalizar(categoria).replace(/[^a-z0-9]+/g, '-');
-            const lista = crear('ul', { clase: 'grilla' });
-            items.forEach(function (p) { lista.appendChild(crearTarjeta(p)); });
+            const lista = crear('ul', { clase: 'lista' });
+            items.forEach(function (p) { lista.appendChild(crearItem(p)); });
 
             catalogoEl.appendChild(crear('section', { clase: 'categoria', attrs: { 'aria-labelledby': idTitulo } }, [
                 crear('h3', { clase: 'categoria__titulo', texto: categoria, attrs: { id: idTitulo } }),
@@ -616,6 +767,7 @@
             ]));
         });
 
+        catalogoEl.hidden = visibles === 0;
         $('sin-resultados').hidden = visibles > 0;
         $('resultado-conteo').textContent = visibles
             ? 'Mostrando ' + visibles + (visibles === 1 ? ' empanada.' : ' empanadas.')
@@ -623,60 +775,78 @@
         actualizarTarjetas();
     }
 
-    /** Tarjeta de producto con selector - 0 +. */
-    function crearTarjeta(p) {
+    /** Foto de la empanada; si no carga, vuelve al ícono. */
+    function crearFotoItem(p) {
+        const img = crear('img', {
+            clase: 'item__foto',
+            attrs: { src: p.foto, alt: '', loading: 'lazy', decoding: 'async', width: '60', height: '60' }
+        });
+        img.addEventListener('error', function () { img.replaceWith(iconoEmpanada()); });
+        return img;
+    }
+
+    /** Fila de la carta: ícono · nombre ........ precio · botón «+». */
+    function crearItem(p) {
         const horno = esAlHorno(p);
-        const meta = crear('div', { clase: 'tarjeta__meta' }, [
-            crear('span', { clase: 'badge ' + (horno ? 'badge--horno' : 'badge--frita'), texto: horno ? 'Al horno' : 'Frita' }),
-            p.disponible ? null : crear('span', { clase: 'badge badge--agotada', texto: 'Agotada' })
+        const meta = crear('p', { clase: 'item__meta' }, [
+            crear('span', { clase: 'item__prep' + (horno ? ' item__prep--horno' : ''), texto: horno ? 'Al horno' : 'Frita' })
+        ]);
+        if (p.descripcion) meta.appendChild(document.createTextNode(' · ' + p.descripcion));
+
+        const cuerpo = crear('div', { clase: 'item__cuerpo' }, [
+            crear('div', { clase: 'item__linea' }, [
+                crear('h4', { clase: 'item__nombre', texto: p.nombre }),
+                crear('span', { clase: 'item__puntos', attrs: { 'aria-hidden': 'true' } }),
+                crear('span', { clase: 'item__precio', texto: formatearCLP(p.precio) })
+            ]),
+            meta
         ]);
 
+        const li = crear('li', { clase: 'item' + (p.disponible ? '' : ' item--agotada') }, [
+            p.foto ? crearFotoItem(p) : iconoEmpanada(),
+            cuerpo
+        ]);
+
+        // Agotada: sin botón para agregar
+        if (!p.disponible) {
+            li.appendChild(crear('span', { clase: 'item__agotada', texto: 'Agotada' }));
+            tarjetas.set(p.id, { li: li });
+            return li;
+        }
+
         const menos = crear('button', {
-            clase: 'cantidad__btn',
+            clase: 'cantidad__btn cantidad__btn--menos',
             texto: '−',
             attrs: { type: 'button', 'data-accion': 'restar', 'data-id': p.id, 'aria-label': 'Quitar 1 ' + p.nombre }
         });
         const valor = crear('span', { clase: 'cantidad__valor', texto: '0', attrs: { 'aria-hidden': 'true' } });
+        const lector = crear('span', { clase: 'solo-lector' });
         const mas = crear('button', {
             clase: 'cantidad__btn cantidad__btn--mas',
             texto: '+',
             attrs: { type: 'button', 'data-accion': 'sumar', 'data-id': p.id, 'aria-label': 'Agregar 1 ' + p.nombre }
         });
-        const textoLector = crear('span', { clase: 'solo-lector' });
+        li.appendChild(crear('div', {
+            clase: 'cantidad',
+            attrs: { role: 'group', 'aria-label': 'Cantidad de ' + p.nombre }
+        }, [menos, valor, lector, mas]));
 
-        if (!p.disponible) {
-            menos.disabled = true;
-            mas.disabled = true;
-            mas.setAttribute('aria-label', p.nombre + ' agotada, no se puede agregar');
-        }
-
-        const li = crear('li', { clase: 'tarjeta' + (p.disponible ? '' : ' tarjeta--agotada') }, [
-            crear('div', { clase: 'tarjeta__info' }, [
-                crear('h4', { clase: 'tarjeta__nombre', texto: p.nombre }),
-                meta
-            ]),
-            crear('div', { clase: 'tarjeta__pie' }, [
-                crear('p', { clase: 'tarjeta__precio', texto: formatearCLP(p.precio) })
-            ]),
-            crear('div', {
-                clase: 'cantidad',
-                attrs: { role: 'group', 'aria-label': 'Cantidad de ' + p.nombre }
-            }, [menos, valor, textoLector, mas])
-        ]);
-
-        tarjetas.set(p.id, { li: li, valor: valor, menos: menos, mas: mas, lector: textoLector });
+        tarjetas.set(p.id, { li: li, valor: valor, menos: menos, mas: mas, lector: lector });
         return li;
     }
 
-    /** Actualiza contadores de las tarjetas sin volver a dibujar el catálogo. */
+    /** Actualiza cantidades de la carta sin volver a dibujarla. */
     function actualizarTarjetas() {
         tarjetas.forEach(function (t, id) {
-            const p = productosPorId.get(id);
+            if (!t.mas) return; // agotada
             const cantidad = cantidadDe(id);
+            const menosEnfocado = document.activeElement === t.menos;
             t.valor.textContent = String(cantidad);
-            t.lector.textContent = cantidad + ' en el pedido';
-            t.li.classList.toggle('tarjeta--en-carrito', cantidad > 0);
-            if (p && p.disponible) t.menos.disabled = cantidad === 0;
+            t.lector.textContent = cantidad ? cantidad + ' en el pedido' : '';
+            t.li.classList.toggle('item--en-carrito', cantidad > 0);
+            t.menos.disabled = cantidad === 0;
+            // Si el «−» desaparece, el foco pasa al «+»
+            if (cantidad === 0 && menosEnfocado) t.mas.focus();
         });
     }
 
@@ -699,7 +869,7 @@
     }
 
     /* =================================================================
-       7. CHECKOUT EN 4 PASOS: ABRIR, CERRAR Y AVANZAR
+       8. CHECKOUT EN 4 PASOS: ABRIR, CERRAR Y AVANZAR
        ================================================================= */
 
     const dialogo = $('checkout');
@@ -820,12 +990,11 @@
         renderAvance();
         renderPie();
 
-        const cuerpo = $('checkout-cuerpo');
         if (op.enfocar !== false) {
             const titulo = $('t-etapa-' + etapa);
             if (titulo) titulo.focus({ preventScroll: true });
         }
-        cuerpo.scrollTop = 0;
+        $('checkout-cuerpo').scrollTop = 0;
         if (typeof etapa === 'number') anunciar('Paso ' + etapa + ' de 4: ' + NOMBRES_ETAPA[etapa] + '.');
     }
 
@@ -870,7 +1039,7 @@
         whatsapp.classList.toggle('btn--destacado', etapaActual === 4);
         $('btn-enviar-texto').textContent = etapaActual === 'enviado'
             ? 'Volver a abrir WhatsApp'
-            : (TIENDA_ABIERTA ? 'Enviar pedido por WhatsApp' : 'Reservar para próximo horario');
+            : (tiendaAbierta() ? 'Enviar pedido por WhatsApp' : 'Reservar para próximo horario');
     }
 
     /** «Continuar»: valida el paso actual y pasa al siguiente. */
@@ -901,7 +1070,7 @@
     }
 
     /* =================================================================
-       8. PASOS 1, 2 Y 3
+       9. PASOS 1, 2 Y 3
        ================================================================= */
 
     /** Paso 1: resumen editable. */
@@ -918,7 +1087,7 @@
         lineas.forEach(function (l) {
             const p = l.producto;
             const menos = crear('button', {
-                clase: 'cantidad__btn', texto: '−',
+                clase: 'cantidad__btn cantidad__btn--menos', texto: '−',
                 attrs: { type: 'button', 'data-accion': 'restar', 'data-id': p.id, 'aria-label': 'Quitar 1 ' + p.nombre }
             });
             const mas = crear('button', {
@@ -967,21 +1136,39 @@
 
     /** Paso 2: retiro inmediato o programado (solo programado si está cerrado). */
     function renderRetiro() {
+        const e = estadoTienda();
         $('campo-fecha').min = fechaISO(new Date());
+        const campoHora = $('campo-hora');
+        if (HORARIO.automatico) {
+            campoHora.min = horaDeMinutos(HORARIO.apertura);
+            campoHora.max = horaDeMinutos(HORARIO.cierre);
+        } else {
+            campoHora.removeAttribute('min');
+            campoHora.removeAttribute('max');
+        }
 
-        if (!TIENDA_ABIERTA) {
+        if (!e.abierta) {
             estado.retiroTipo = 'programado';
+            // Se sugiere la fecha de la próxima apertura
+            if (!estado.retiroFecha && e.proxima) {
+                const sugerida = new Date();
+                sugerida.setDate(sugerida.getDate() + e.proxima.diasAdelante);
+                estado.retiroFecha = fechaISO(sugerida);
+                $('campo-fecha').value = estado.retiroFecha;
+                guardar();
+            }
             $('opciones-retiro').hidden = true;
             $('legend-retiro').textContent = 'Fecha y hora de tu reserva';
-            let nota = 'Estamos cerrados en este momento. Indica la fecha y hora en que quieres retirar tu reserva.';
-            const proxima = textoSeguro(CONFIG.FECHA_PROXIMA_APERTURA);
-            if (proxima) nota += ' Próxima apertura (referencial): ' + proxima + '.';
+            const partes = ['Ahora estamos cerrados: indica cuándo quieres retirar tu reserva.'];
+            const reapertura = textoReapertura(e);
+            if (reapertura) partes.push(reapertura);
             const horario = textoSeguro(CONFIG.HORARIO_ATENCION);
-            if (horario) nota += ' Horario: ' + horario + '.';
-            $('nota-reserva').textContent = nota;
+            if (horario) partes.push('Horario: ' + horario + '.');
+            $('nota-reserva').textContent = partes.join(' ');
             $('nota-reserva').hidden = false;
             $('campos-fecha').hidden = false;
         } else {
+            $('legend-retiro').textContent = '¿Cuándo retiras?';
             $('opciones-retiro').hidden = false;
             $('nota-reserva').hidden = true;
             $('campos-fecha').hidden = estado.retiroTipo !== 'programado';
@@ -1016,7 +1203,7 @@
         const tiendaExcedida = maxTienda > 0 && total > maxTienda;
         // Por seguridad, cualquier valor distinto de false se trata como «demo».
         const esDemo = CONFIG.DATOS_TRANSFERENCIA_ES_DEMO !== false;
-        const transferenciaVisible = (MODO_PRUEBA || !esDemo) && transferenciaCompleta();
+        const transferenciaVisible = !esDemo && transferenciaCompleta();
         const onlineVisible = Boolean(linkPagoActivo());
         const motivoTienda = tiendaExcedida ? 'Disponible para pedidos de hasta ' + formatearCLP(maxTienda) + '.' : '';
 
@@ -1140,7 +1327,7 @@
      */
     function renderDemoTransferencia(disp) {
         const contenedor = $('contenedor-demo-transferencia');
-        const mostrar = disp.esDemo && !MODO_PRUEBA && transferenciaCompleta();
+        const mostrar = disp.esDemo && transferenciaCompleta();
         if (!mostrar) {
             contenedor.replaceChildren();
             return;
@@ -1194,7 +1381,7 @@
     }
 
     /* =================================================================
-       9. PASO 4, MENSAJE Y ENVÍO POR WHATSAPP
+       10. PASO 4, MENSAJE Y ENVÍO POR WHATSAPP
        ================================================================= */
 
     function requiereComprobante() {
@@ -1202,10 +1389,11 @@
     }
 
     function textoRetiro() {
-        if (estado.retiroTipo === 'asap' && TIENDA_ABIERTA) return 'Lo antes posible';
+        const abierta = tiendaAbierta();
+        if (estado.retiroTipo === 'asap' && abierta) return 'Lo antes posible';
         const fecha = construirFecha(estado.retiroFecha, estado.retiroHora);
         if (!fecha) return 'Por coordinar';
-        return (TIENDA_ABIERTA ? '' : 'Reserva para el ') + fechaLegible(fecha);
+        return (abierta ? '' : 'Reserva para el ') + fechaLegible(fecha);
     }
 
     /** Texto del medio de pago para el mensaje de WhatsApp. */
@@ -1257,7 +1445,7 @@
         const lineas = lineasCarrito();
         const total = totalPesos();
         const partes = [
-            (MODO_PRUEBA ? '[PRUEBA - NO PREPARAR] ' : '') + 'Hola ' + NOMBRE_LOCAL + ', quiero hacer este pedido:',
+            'Hola ' + NOMBRE_LOCAL + ', quiero hacer este pedido:',
             '',
             'Pedido: ' + estado.referencia,
             'Nombre: ' + limpiarParaMensaje(estado.nombre, true),
@@ -1383,7 +1571,7 @@
             return;
         }
 
-        // Revalida cada paso
+        // Revalida cada paso (por ejemplo, si el local cerró mientras tanto)
         for (let n = 1; n <= 3; n++) {
             const errores = validarEtapa(n, false);
             if (errores.length) {
@@ -1470,7 +1658,7 @@
     }
 
     /* =================================================================
-       10. VALIDACIÓN POR PASO
+       11. VALIDACIÓN POR PASO
        ================================================================= */
 
     // Mensajes de error que pertenecen a cada paso
@@ -1522,22 +1710,32 @@
 
     /** Error del retiro, o null si está bien. */
     function errorRetiro() {
-        const tipo = TIENDA_ABIERTA ? estado.retiroTipo : 'programado';
+        const tipo = tiendaAbierta() ? estado.retiroTipo : 'programado';
         if (!tipo) {
             return { idError: 'error-retiro', mensaje: 'Elige cuándo retiras tu pedido.', foco: document.querySelector('input[name="retiro"]') };
         }
         if (tipo === 'programado') {
             const fecha = construirFecha(estado.retiroFecha, estado.retiroHora);
             if (!fecha) {
+                const faltaFecha = !estado.retiroFecha;
                 return {
                     idError: 'error-retiro',
-                    mensaje: TIENDA_ABIERTA ? 'Indica la fecha y la hora de retiro.' : 'Indica la fecha y la hora de tu reserva.',
-                    campo: !estado.retiroFecha ? $('campo-fecha') : $('campo-hora'),
-                    foco: !estado.retiroFecha ? $('campo-fecha') : $('campo-hora')
+                    mensaje: tiendaAbierta() ? 'Indica la fecha y la hora de retiro.' : 'Indica la fecha y la hora de tu reserva.',
+                    campo: faltaFecha ? $('campo-fecha') : $('campo-hora'),
+                    foco: faltaFecha ? $('campo-fecha') : $('campo-hora')
                 };
             }
             if (fecha.getTime() <= Date.now()) {
                 return { idError: 'error-retiro', mensaje: 'La fecha y hora deben ser posteriores a este momento.', campo: $('campo-fecha'), foco: $('campo-fecha') };
+            }
+            if (fueraDeHorario(fecha)) {
+                const horario = textoSeguro(CONFIG.HORARIO_ATENCION);
+                return {
+                    idError: 'error-retiro',
+                    mensaje: 'Ese día u hora estamos cerrados. ' + (horario ? 'Atendemos: ' + horario + '.' : 'Revisa el horario de atención.'),
+                    campo: $('campo-hora'),
+                    foco: $('campo-hora')
+                };
             }
         }
         return null;
@@ -1624,7 +1822,7 @@
     }
 
     /* =================================================================
-       11. PORTAPAPELES, COMPARTIR Y AVISOS
+       12. PORTAPAPELES, COMPARTIR Y AVISOS
        ================================================================= */
 
     /** Intenta copiar texto. Devuelve true si funcionó. */
@@ -1736,16 +1934,16 @@
             poblarFormulario();
             if (checkoutAbierto()) cerrarCheckout();
             actualizarTodo();
-            mostrarToast('Tu pedido guardado expiró y fue eliminado.');
+            mostrarToast('Tu pedido anterior se borró porque pasaron más de ' + HORAS_EXPIRACION + ' horas.');
         }
     }
 
     /* =================================================================
-       12. EVENTOS E INICIO
+       13. EVENTOS E INICIO
        ================================================================= */
 
     function registrarEventos() {
-        // Botones + / - del catálogo (delegación)
+        // Botones + / − de la carta (delegación)
         catalogoEl.addEventListener('click', function (e) {
             const boton = e.target.closest('button[data-accion]');
             if (!boton || boton.disabled) return;
@@ -1942,17 +2140,22 @@
 
         // Borrar datos
         $('btn-borrar-datos').addEventListener('click', function (e) { confirmarConDosToques(e.currentTarget, borrarDatos); });
-        $('btn-borrar-datos-checkout').addEventListener('click', function (e) { confirmarConDosToques(e.currentTarget, borrarDatos); });
 
         // Copia manual
         $('btn-copia-cerrar').addEventListener('click', cerrarCopiaManual);
 
         // Al volver desde WhatsApp, el banco o el link de pago
         document.addEventListener('visibilitychange', function () {
-            if (document.visibilityState === 'visible') revisarExpiracion();
+            if (document.visibilityState === 'visible') {
+                revisarExpiracion();
+                aplicarEstadoTienda();
+            }
         });
         window.addEventListener('pageshow', function (e) {
-            if (e.persisted) revisarExpiracion();
+            if (e.persisted) {
+                revisarExpiracion();
+                aplicarEstadoTienda();
+            }
         });
     }
 
@@ -1961,8 +2164,11 @@
         try {
             if (window.history.state && window.history.state.tpCheckout) window.history.replaceState(null, '');
         } catch (e) { /* sin historial */ }
+        // Limpieza del antiguo modo de prueba
+        try { window.localStorage.removeItem(CLAVE_STORAGE + '.prueba'); } catch (e) { /* sin acceso */ }
 
         aplicarConfiguracion();
+        aplicarEstadoTienda();
         construirFiltros();
 
         const recuperacion = cargar();
@@ -1970,7 +2176,10 @@
         actualizarBarra();
         registrarEventos();
 
-        // Avisos de recuperación
+        // Abre o cierra solo según el horario (se revisa cada minuto)
+        if (HORARIO.automatico) setInterval(aplicarEstadoTienda, 60 * 1000);
+
+        // Avisos de recuperación: solo cuando hay algo que el cliente debe saber
         const avisos = [];
         if (recuperacion.quitados.length) {
             avisos.push('Algunas empanadas de tu pedido guardado ya no están disponibles y las quitamos: ' + recuperacion.quitados.join(', ') + '. Revisa tu pedido.');
@@ -1981,12 +2190,8 @@
         if (avisos.length) {
             mostrarAvisoRecuperado(avisos.join(' '));
             mostrarToast('Revisa tu pedido: hubo cambios en la disponibilidad.');
-        } else if (recuperacion.recuperado) {
-            mostrarToast(estado.whatsappAbierto || estado.pagoOnlineAbierto
-                ? 'Recuperamos tu pedido. Toca «Revisar pedido» para continuar.'
-                : 'Recuperamos tu pedido guardado.');
         } else if (recuperacion.expirado) {
-            mostrarToast('Tu pedido guardado expiró y fue eliminado.');
+            mostrarToast('Tu pedido anterior se borró porque pasaron más de ' + HORAS_EXPIRACION + ' horas.');
         }
     }
 
